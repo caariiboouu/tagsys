@@ -1,10 +1,10 @@
 /**
  * Broadway Tag Agency — Live Demonstration Controller
  *
- * Uses focused, live-updating SVG diagrams for each stage instead of 3D,
- * with instant switching between:
- *   - "overview" (plain-English view for the agency owner)
- *   - "tech"     (Technical View — Box/Edge/ESP-NOW protocols & live code log)
+ * Two distinct experiences powered by the exact same live AgencyEngine:
+ *   - "overview" (ASD-STE100 plain English, 5-step guided story, zero clutter)
+ *   - "tech"     (Full engineering workbench: 4 interactive phones, 3 ESP32 stations,
+ *                 Box <-> Edge diagrams, renewal DB, and live protocol log)
  */
 
 import {
@@ -17,6 +17,8 @@ import {
 import {
   getEquipmentInfo,
   renderIntakeDiagram,
+  renderOverviewFlowDiagram,
+  renderOverviewPrivacyDiagram,
   renderProcessingDiagram,
   renderSystemDiagram,
 } from "./diagrams.js";
@@ -26,9 +28,33 @@ const $ = (id) => document.getElementById(id);
 
 const urlMode = new URLSearchParams(window.location.search).get("view");
 let viewMode = urlMode === "tech" ? "tech" : "overview";
+let ovStep = 1;
 let activeModalTicketId = null;
 let selectedEquipmentId = null;
 let autoPlayTimers = [];
+
+const OV_STEPS = {
+  1: {
+    title: "Step 1: Customer checks in",
+    body: "A walk-in customer taps the check-in tablet in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.",
+  },
+  2: {
+    title: "Step 2: Customer fills out title forms",
+    body: "A title customer uses a lobby form tablet and answers each question one time. The system fills Oklahoma Forms 701-6 and 722-1 automatically. The finished forms print directly at your counter printer.",
+  },
+  3: {
+    title: "Step 3: Clerk calls the next customer",
+    body: "A clerk presses Call next on the counter pad. The lobby TV chimes and shows the ticket number and window. The customer phone gets a text message. If a customer stepped out, the customer can text HERE to return to the front of the line.",
+  },
+  4: {
+    title: "Step 4: Staff sets the wait time",
+    body: "Staff turns the wall dial to choose the wait time in 5-minute steps. One press updates the lobby TV, the front window sign, and the website at one time. After 2 hours, the light ring turns amber to remind staff to confirm the wait.",
+  },
+  5: {
+    title: "Step 5: System sends a yearly tag reminder",
+    body: "Customers can ask for one text message 30 days before their tag expires next year. The system sends reminders only during daytime hours. If a customer texts STOP, the system stops all text messages at once.",
+  },
+};
 
 function isOverview() {
   return viewMode === "overview";
@@ -45,24 +71,14 @@ function setViewMode(mode) {
   u.searchParams.set("view", viewMode);
   window.history.replaceState({}, "", u);
 
-  $("sc-autoplay").textContent = autoPlayTimers.length > 0
-    ? "■ Stop Demo"
-    : isOverview() ? "▶ Watch a Full Day" : "▶ Auto-Play Full Flow";
-  $("sc-walkin").textContent = isOverview() ? "1. Walk-In Title Customer" : "1. Kiosk + Form Tablet + Print";
-  $("sc-online-skip").textContent = isOverview() ? "2. Join Line from Home" : "2. Online Join + Skip → HERE";
-  $("sc-dial").textContent = isOverview() ? "3. Update Wait-Time Dial" : "3. Wall Dial + 60× Amber";
-  $("sc-reminders").textContent = isOverview() ? "4. Annual Tag Reminders" : "4. STOP + Renewal Batch";
-
-  if (!$("equip-detail-bar").hidden && selectedEquipmentId) {
-    inspectEquipment(selectedEquipmentId, false);
-  }
   renderAll();
 }
 
 function clearAutoPlay() {
   autoPlayTimers.forEach((t) => clearTimeout(t));
   autoPlayTimers = [];
-  $("sc-autoplay").textContent = isOverview() ? "▶ Watch a Full Day" : "▶ Auto-Play Full Flow";
+  if ($("sc-autoplay")) $("sc-autoplay").textContent = "▶ Auto-Play Full Flow";
+  if ($("ov-play-all")) $("ov-play-all").textContent = "▶ Play all 5 steps";
 }
 
 function scheduleStep(delayMs, fn) {
@@ -90,24 +106,16 @@ function pickIdleCustomer() {
   return engine.getCustomerList().find((c) => !openIds.has(c.id)) || engine.getCustomer("cust_sarah");
 }
 
-function friendlyFormsState(forms) {
-  if (forms === "printed") return "Printed at counter";
-  if (forms === "in progress") return "Filling out forms";
-  return "No forms needed";
-}
-
 function openFormModal({ customerId, ticketId = null, source = "Form Tablet" }) {
   const cust = engine.getCustomer(customerId);
   const tk = ticketId ? engine.tickets.find((t) => t.id === ticketId) : null;
   activeModalTicketId = tk ? tk.id : null;
 
   if (isOverview()) {
-    $("fm-title").textContent = tk
-      ? `Customer Title Forms — ${cust ? cust.firstName + " " + cust.lastName : ""} (Ticket #${tk.number})`
-      : "Oklahoma Vehicle Title Forms (701-6 & 722-1)";
+    $("fm-title").textContent = "Oklahoma Vehicle Title Forms (701-6 and 722-1)";
     $("fm-sub").textContent = cust
-      ? `${cust.vehicle} • Answer questions once, then print neatly at the counter printer`
-      : "Answer questions once to fill both official Oklahoma title forms";
+      ? `Example customer: ${cust.firstName} ${cust.lastName} (${cust.vehicle}). Answer each question one time.`
+      : "Answer each question one time. The finished forms print at your counter.";
   } else {
     $("fm-title").textContent = tk
       ? `Form Tablet (/start) — Ticket #${tk.number} (${tk.code}) • ${cust ? cust.shortName : ""}`
@@ -131,77 +139,11 @@ function closeFormModal() {
   $("form-modal").hidden = true;
 }
 
-function inspectEquipment(eqId, shouldScroll = true) {
-  const info = getEquipmentInfo(eqId, viewMode);
-  if (!info) return;
-  selectedEquipmentId = eqId;
-
-  $("ed-name").textContent = info.name;
-  $("ed-cost").textContent = info.cost;
-  $("ed-role").textContent = info.role;
-  $("ed-specs").textContent = info.specs;
-
-  const actionBtn = $("ed-action");
-  if (eqId.startsWith("form_tablet")) {
-    actionBtn.hidden = false;
-    actionBtn.textContent = isOverview() ? "Try Customer Forms" : "Open 701-6 / 722-1";
-    actionBtn.onclick = () => {
-      const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
-      openFormModal({ customerId: tk ? tk.customerId : "cust_sarah", ticketId: tk ? tk.id : null, source: info.shortName });
-    };
-  } else if (eqId === "kiosk_tablet") {
-    actionBtn.hidden = false;
-    actionBtn.textContent = isOverview() ? "Add Walk-In Customer" : "Simulate Kiosk Check-In";
-    actionBtn.onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" });
-  } else if (eqId === "esp32_dial") {
-    actionBtn.hidden = false;
-    actionBtn.textContent = "Turn Dial +5 min";
-    actionBtn.onclick = () => engine.turnWallDial(1);
-  } else if (eqId === "counter_printer") {
-    actionBtn.hidden = false;
-    actionBtn.textContent = isOverview() ? "Print Sample Forms" : "Test Counter Print";
-    actionBtn.onclick = () => {
-      const tk = engine.tickets.find((t) => t.needsForms && t.forms !== "printed") || engine.tickets[0];
-      if (tk) engine.printFormsForTicket(tk.id, engine.currentNextMonthYm());
-    };
-  } else if (eqId === "mini_pc" && !isOverview()) {
-    actionBtn.hidden = false;
-    actionBtn.textContent = "Run Nightly Backup";
-    actionBtn.onclick = () => engine.runNightlyBackup();
-  } else {
-    actionBtn.hidden = true;
-  }
-
-  $("equip-detail-bar").hidden = false;
-  document.querySelectorAll(".equip-mini").forEach((el) => {
-    el.classList.toggle("active", el.dataset.eqId === eqId);
-  });
-  if (shouldScroll) {
-    $("equip-detail-bar").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-}
-
-/** Focused Live SVG Diagrams */
-function renderDiagrams() {
-  const diagramHandlers = {
-    onKiosk: () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" }),
-    onOnline: () => engine.createTicket(pickIdleCustomer().id, { source: "online" }),
-    onOpenForms: () => {
-      const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
-      openFormModal({ customerId: tk ? tk.customerId : "cust_sarah", ticketId: tk ? tk.id : null, source: "Form Tablet" });
-    },
-    onInspectEquipment: (eqId) => inspectEquipment(eqId, true),
-    onSendReminders: () => engine.sendDueRemindersNow(),
-  };
-
-  renderIntakeDiagram($("diagram-intake"), engine, viewMode, diagramHandlers);
-  renderProcessingDiagram($("diagram-processing"), engine, viewMode, diagramHandlers);
-  renderSystemDiagram($("diagram-system"), engine, viewMode, diagramHandlers);
-}
-
-/** CrowPanel 1.28" 240x240 round dial canvas */
-function renderCrowPanelDial() {
-  const canvas = $("dial-preview-canvas");
+// ============================================================================
+// DIAL CANVAS HELPER (shared by Overview dial and Technical View dial)
+// ============================================================================
+function drawCrowPanelCanvas(canvas, bezelEl) {
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const w = canvas.width;
   const cx = w / 2;
@@ -213,7 +155,9 @@ function renderCrowPanelDial() {
   const shown = pending ? d.pendingMinutes : d.postedMinutes;
   const accent = pending ? "#40a0ff" : state === "fresh" ? "#00dc50" : "#ffb000";
 
-  $("dial-bezel").className = `crowpanel-bezel ${pending ? "led-blue" : state === "fresh" ? "led-green" : "led-amber"}`;
+  if (bezelEl) {
+    bezelEl.className = `crowpanel-bezel ${pending ? "led-blue" : state === "fresh" ? "led-green" : "led-amber"}`;
+  }
 
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, w, w);
@@ -252,9 +196,9 @@ function renderCrowPanelDial() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "600 12px system-ui, sans-serif";
   const sub = pending
-    ? "Press to post"
+    ? "Press to set"
     : d.postedMinutes === null
-      ? "No wait posted"
+      ? "Auto wait"
       : remainingText(engine.getDialRemainingMinutes());
   ctx.fillText(sub, cx, 138);
 
@@ -268,74 +212,226 @@ function renderCrowPanelDial() {
     ctx.font = "bold 11px system-ui, sans-serif";
     ctx.fillText("Clock 60x", cx, 156);
   }
+}
 
+// ============================================================================
+// OVERVIEW MODE RENDERING (ASD-STE100 — CALM, CLEAR, ZERO CLUTTER)
+// ============================================================================
+function runOverviewStep(stepNum) {
+  ovStep = stepNum;
+  document.querySelectorAll(".ov-step-btn").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.ovStep) === stepNum);
+  });
+
+  if (stepNum === 1) {
+    engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
+    engine.createTicket("cust_marcus", { source: "online", serviceId: "renewal" });
+  } else if (stepNum === 2) {
+    const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
+    engine.startFormOnTablet(t1.id, "form_tablet_1");
+    engine.printFormsForTicket(t1.id, engine.currentNextMonthYm());
+  } else if (stepNum === 3) {
+    const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
+    engine.stationAction("clerk_esp_1", "NEXT", t1.id);
+    const t2 = engine.createTicket("cust_marcus", { source: "kiosk", serviceId: "renewal" });
+    engine.stationAction("clerk_esp_2", "NEXT", t2.id);
+  } else if (stepNum === 4) {
+    engine.turnWallDial(1);
+    setTimeout(() => engine.pressWallDial(), 650);
+  } else if (stepNum === 5) {
+    engine.receiveCustomerSms("cust_dave", "STOP");
+    engine.sendDueRemindersNow();
+  }
+  renderOverview();
+}
+
+function renderOverview() {
+  const stepInfo = OV_STEPS[ovStep] || OV_STEPS[1];
+  $("ov-step-title").textContent = stepInfo.title;
+  $("ov-step-body").textContent = stepInfo.body;
+
+  renderOverviewFlowDiagram($("ov-diagram-flow"), ovStep, engine);
+  $("ov-diagram-flow").querySelectorAll("[data-ov-jump]").forEach((el) => {
+    el.addEventListener("click", () => {
+      clearAutoPlay();
+      runOverviewStep(Number(el.dataset.ovJump));
+    });
+  });
+
+  renderOverviewPrivacyDiagram($("ov-diagram-privacy"));
+
+  // 2 clean preview phones (Sarah for Title Transfer + Marcus for Tag Renewal / Reminder)
+  const pair = $("ov-phones-pair");
+  pair.innerHTML = "";
+  const previewIds = ovStep === 5 ? ["cust_marcus", "cust_dave"] : ["cust_sarah", "cust_marcus"];
+
+  for (const cid of previewIds) {
+    const cust = engine.getCustomer(cid);
+    const openTk = [...engine.tickets].reverse().find((t) => t.customerId === cid && !["done", "left"].includes(t.state));
+    const stopped = engine.isStopped(cust.mobile);
+
+    const card = document.createElement("div");
+    card.className = "ov-phone-card";
+    const statusLabel = stopped
+      ? "Stopped texts"
+      : openTk?.state === "called"
+        ? `At ${openTk.stationName}`
+        : openTk
+          ? `Ticket #${openTk.number}`
+          : "Customer phone";
+
+    card.innerHTML = `
+      <div class="ov-phone-top">
+        <span>${cust.shortName}</span>
+        <span style="color:#93c5fd;white-space:nowrap;">${statusLabel}</span>
+      </div>
+      <div class="ov-phone-msgs"></div>
+    `;
+
+    const msgsEl = card.querySelector(".ov-phone-msgs");
+    if (cust.messages.length === 0) {
+      msgsEl.innerHTML = `<div class="empty-state">Select a step on the left to see text messages arrive.</div>`;
+    } else {
+      for (const m of cust.messages.slice(-4)) {
+        const b = document.createElement("div");
+        b.className = `sms-bubble ${m.direction === "outbound" ? "sms-outbound" : "sms-inbound"}`;
+        b.innerHTML = `<div>${escapeHtml(m.body)}</div>`;
+        if (m.attachesForm) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sms-form-cta";
+          btn.textContent = "Open Oklahoma title forms";
+          btn.onclick = () => openFormModal({ customerId: cust.id, ticketId: openTk ? openTk.id : null });
+          b.appendChild(btn);
+        }
+        msgsEl.appendChild(b);
+      }
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+    pair.appendChild(card);
+  }
+
+  // Simple Lobby TV preview inside Overview
   const pub = engine.getPublicWait();
-  const [l1, l2] = signLines(pub);
-  $("sign-line1").textContent = l1;
-  $("sign-line2").textContent = l2 || "—";
+  $("ov-tv-wait").textContent = `Wait: ${pub ? pub.text : "Closed"}`;
+  const called = engine.tickets.filter((t) => t.state === "called");
+  $("ov-tv-serving").textContent = called.length > 0
+    ? called.slice(0, 2).map((t) => `#${t.number} ${t.shortName} → ${t.stationName}`).join("  •  ")
+    : "Windows open";
+  const wCount = engine.getWaitingTickets().length;
+  $("ov-tv-waiting").textContent = wCount === 1 ? "1 customer waiting" : `${wCount} customers waiting`;
 
-  if (isOverview()) {
-    const src = pub?.source === "posted" ? "set by dial" : "auto-calculated from line";
-    $("dial-meta").textContent = `Showing everywhere: ${pub ? `${pub.text} (${src})` : "Closed"}`;
-    $("agent-wait-pill").textContent = `Current Wait: ${pub ? pub.text : "Closed"}`;
-    $("dial-hold").textContent = d.speed === 60 ? "Fast Clock: ON" : "Speed Up Clock";
-    $("dial-amber").textContent = "Preview Amber";
-    $("dial-clear").textContent = "Auto Estimate";
+  // Simple Wall Dial + Window Sign inside Overview
+  drawCrowPanelCanvas($("ov-dial-canvas"), $("ov-dial-bezel"));
+  const [l1, l2] = signLines(pub);
+  $("ov-sign-line1").textContent = l1;
+  $("ov-sign-line2").textContent = l2 || "—";
+  const pending = engine.dial.pendingMinutes !== null;
+  $("ov-dial-note").textContent = pending
+    ? `Ring is blue: press "Set wait" to post ${engine.dial.pendingMinutes} minutes to the lobby TV, window sign, and website.`
+    : `Current wait everywhere: ${pub ? pub.text : "Closed"}. Turn the dial and press Set wait to change it.`;
+}
+
+// ============================================================================
+// TECHNICAL VIEW RENDERING (FULL ENGINEERING WORKBENCH)
+// ============================================================================
+function inspectEquipment(eqId, shouldScroll = true) {
+  const info = getEquipmentInfo(eqId, "tech");
+  if (!info) return;
+  selectedEquipmentId = eqId;
+
+  $("ed-name").textContent = info.name;
+  $("ed-cost").textContent = info.cost;
+  $("ed-role").textContent = info.role;
+  $("ed-specs").textContent = info.specs;
+
+  const actionBtn = $("ed-action");
+  if (eqId.startsWith("form_tablet")) {
+    actionBtn.hidden = false;
+    actionBtn.textContent = "Open 701-6 / 722-1";
+    actionBtn.onclick = () => {
+      const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
+      openFormModal({ customerId: tk ? tk.customerId : "cust_sarah", ticketId: tk ? tk.id : null, source: info.shortName });
+    };
+  } else if (eqId === "kiosk_tablet") {
+    actionBtn.hidden = false;
+    actionBtn.textContent = "Simulate Kiosk Check-In";
+    actionBtn.onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" });
+  } else if (eqId === "esp32_dial") {
+    actionBtn.hidden = false;
+    actionBtn.textContent = "Turn Dial +5 min";
+    actionBtn.onclick = () => engine.turnWallDial(1);
+  } else if (eqId === "counter_printer") {
+    actionBtn.hidden = false;
+    actionBtn.textContent = "Test Counter Print";
+    actionBtn.onclick = () => {
+      const tk = engine.tickets.find((t) => t.needsForms && t.forms !== "printed") || engine.tickets[0];
+      if (tk) engine.printFormsForTicket(tk.id, engine.currentNextMonthYm());
+    };
+  } else if (eqId === "mini_pc") {
+    actionBtn.hidden = false;
+    actionBtn.textContent = "Run Nightly Backup";
+    actionBtn.onclick = () => engine.runNightlyBackup();
   } else {
-    $("dial-meta").textContent = `Public: ${pub ? `${pub.text} (${pub.source})` : "Closed"} • Calc Est: ${engine.getCalculatedEstimateMinutes()}m`;
-    $("agent-wait-pill").textContent = `Public Wait: ${pub ? `${pub.text} (${pub.source})` : "Closed"}`;
-    $("dial-hold").textContent = d.speed === 60 ? "Clock: 60× ON" : "Hold: 60× Clock";
-    $("dial-amber").textContent = "→ Amber";
-    $("dial-clear").textContent = "Clear";
+    actionBtn.hidden = true;
+  }
+
+  $("equip-detail-bar").hidden = false;
+  document.querySelectorAll(".equip-mini").forEach((el) => {
+    el.classList.toggle("active", el.dataset.eqId === eqId);
+  });
+  if (shouldScroll) {
+    $("equip-detail-bar").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 }
 
-function renderTelemetry() {
+function renderTechDiagrams() {
+  const diagramHandlers = {
+    onKiosk: () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" }),
+    onOnline: () => engine.createTicket(pickIdleCustomer().id, { source: "online" }),
+    onOpenForms: () => {
+      const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
+      openFormModal({ customerId: tk ? tk.customerId : "cust_sarah", ticketId: tk ? tk.id : null, source: "Form Tablet" });
+    },
+    onInspectEquipment: (eqId) => inspectEquipment(eqId, true),
+    onSendReminders: () => engine.sendDueRemindersNow(),
+  };
+
+  renderIntakeDiagram($("diagram-intake"), engine, "tech", diagramHandlers);
+  renderProcessingDiagram($("diagram-processing"), engine, "tech", diagramHandlers);
+  renderSystemDiagram($("diagram-system"), engine, "tech", diagramHandlers);
+}
+
+function renderTechView() {
   const s = engine.edgeStats;
   const total = s.inboundCount + s.outboundCount;
-  if (isOverview()) {
-    $("stat-sms").textContent = `Texts Sent: ${total} (~$${s.estimatedCostUsd.toFixed(2)})${s.stoppedBlocked ? ` • ${s.stoppedBlocked} Unsubscribed` : ""}`;
-    $("stat-server").textContent = `Auto Nightly Backups: On`;
-  } else {
-    $("stat-sms").textContent = `Edge SMS: ${total} ($${s.estimatedCostUsd.toFixed(3)})${s.stoppedBlocked ? ` • ${s.stoppedBlocked} Blocked` : ""}`;
-    $("stat-server").textContent = `Box: 16 GB • ESP-NOW 5/6 • Tailscale OK • Backup: ${engine.backupState.lastRun}`;
-  }
-}
+  $("stat-sms").textContent = `Edge SMS: ${total} ($${s.estimatedCostUsd.toFixed(3)})${s.stoppedBlocked ? ` • ${s.stoppedBlocked} Blocked` : ""}`;
+  $("stat-server").textContent = `Box: 16 GB • ESP-NOW 5/6 • Tailscale OK • Backup: ${engine.backupState.lastRun}`;
 
-/** ZONE 1: All 4 Customer Smartphones simultaneously */
-function renderAllCustomerPhones() {
+  renderTechDiagrams();
+
+  // 4 Customer Phones
   const grid = $("phones-grid");
   grid.innerHTML = "";
-
   for (const cust of engine.getCustomerList()) {
     const openTk = [...engine.tickets].reverse().find((t) => t.customerId === cust.id);
     const activeTk = openTk && !["done", "left"].includes(openTk.state) ? openTk : null;
     const stopped = engine.isStopped(cust.mobile);
 
-    let stateBadge = `<span class="badge">${isOverview() ? "At Home" : "Not in line"}</span>`;
-    if (stopped) {
-      stateBadge = `<span class="badge badge-red">${isOverview() ? "Opted Out" : "STOPPED"}</span>`;
-    } else if (activeTk) {
+    let stateBadge = `<span class="badge">Not in line</span>`;
+    if (stopped) stateBadge = `<span class="badge badge-red">STOPPED</span>`;
+    else if (activeTk) {
       const pos = engine.getTicketPosition(activeTk.id);
-      if (activeTk.state === "booked") stateBadge = `<span class="badge badge-blue">${isOverview() ? `#${activeTk.number} On the Way` : `#${activeTk.number} Booked`}</span>`;
-      else if (activeTk.state === "waiting") stateBadge = `<span class="badge badge-amber">${isOverview() ? `#${activeTk.number} In Lobby (#${pos})` : `#${activeTk.number} Wait #${pos}`}</span>`;
+      if (activeTk.state === "booked") stateBadge = `<span class="badge badge-blue">#${activeTk.number} Booked</span>`;
+      else if (activeTk.state === "waiting") stateBadge = `<span class="badge badge-amber">#${activeTk.number} Wait #${pos}</span>`;
       else if (activeTk.state === "called") stateBadge = `<span class="badge badge-green">#${activeTk.number} → ${activeTk.stationName}</span>`;
-      else if (activeTk.state === "missed") stateBadge = `<span class="badge badge-red">${isOverview() ? `#${activeTk.number} Stepped Out` : `#${activeTk.number} Missed`}</span>`;
-    } else if (openTk?.state === "done") {
-      stateBadge = `<span class="badge badge-green">#${openTk.number} Done</span>`;
-    } else if (openTk?.state === "left") {
-      stateBadge = `<span class="badge">Left Line</span>`;
-    }
+      else if (activeTk.state === "missed") stateBadge = `<span class="badge badge-red">#${activeTk.number} Missed</span>`;
+    } else if (openTk?.state === "done") stateBadge = `<span class="badge badge-green">#${openTk.number} Done</span>`;
+    else if (openTk?.state === "left") stateBadge = `<span class="badge">Left Line</span>`;
 
     const unit = document.createElement("div");
     unit.className = "phone-unit";
-    unit.dataset.customerId = cust.id;
-
-    const frameExtra = stopped
-      ? "phone-stopped"
-      : activeTk?.state === "called"
-        ? "phone-called"
-        : "";
+    const frameExtra = stopped ? "phone-stopped" : activeTk?.state === "called" ? "phone-called" : "";
 
     unit.innerHTML = `
       <div class="phone-unit-head">
@@ -343,29 +439,23 @@ function renderAllCustomerPhones() {
           <span class="cust-dot" style="background:${hexColorCss(cust.color)}"></span>
           <div style="min-width:0;">
             <strong>${cust.firstName} ${cust.lastName}</strong>
-            <div class="phone-unit-veh">${cust.vehicle}${isOverview() ? "" : ` • ${cust.phoneDisplay}`}</div>
+            <div class="phone-unit-veh">${cust.vehicle} • ${cust.phoneDisplay}</div>
           </div>
         </div>
         ${stateBadge}
       </div>
-
       <div class="phone-intake-bar"></div>
-
       <div class="phone-frame ${frameExtra}">
-        <div class="phone-notch">
-          <span>5G</span>
-          <span class="phone-speaker"></span>
-          <span>94%</span>
-        </div>
+        <div class="phone-notch"><span>5G</span><span class="phone-speaker"></span><span>94%</span></div>
         <div class="phone-header">
           <div class="phone-header-left">
             <div class="phone-avatar">BT</div>
             <div>
               <div class="phone-contact">Broadway Tag Agency</div>
-              <div class="phone-number">(405) 341-1400${isOverview() ? "" : " • Edge SMS"}</div>
+              <div class="phone-number">(405) 341-1400 • Edge SMS</div>
             </div>
           </div>
-          <span class="badge">${activeTk ? (isOverview() ? `#${activeTk.number}` : activeTk.code) : "SMS"}</span>
+          <span class="badge">${activeTk ? activeTk.code : "SMS"}</span>
         </div>
         <div class="phone-messages"></div>
         <div class="phone-quick-replies">
@@ -373,7 +463,7 @@ function renderAllCustomerPhones() {
           <button type="button" class="qchip" data-q="LEAVE">LEAVE</button>
           <button type="button" class="qchip" data-q="HELP">HELP</button>
           <button type="button" class="qchip qchip-danger" data-q="STOP">STOP</button>
-          ${stopped ? `<button type="button" class="qchip" data-unstop="1">${isOverview() ? "Re-enable" : "Un-STOP"}</button>` : ""}
+          ${stopped ? `<button type="button" class="qchip" data-unstop="1">Un-STOP</button>` : ""}
         </div>
         <form class="phone-composer">
           <input type="text" placeholder="Reply as ${cust.firstName}..." autocomplete="off">
@@ -385,38 +475,28 @@ function renderAllCustomerPhones() {
     const intakeBar = unit.querySelector(".phone-intake-bar");
     if (!activeTk) {
       const bKiosk = document.createElement("button");
-      bKiosk.type = "button"; bKiosk.className = "btn btn-xs";
-      bKiosk.textContent = isOverview() ? "Walk-In Check-In" : "Walk-In (Kiosk)";
+      bKiosk.type = "button"; bKiosk.className = "btn btn-xs"; bKiosk.textContent = "Walk-In (Kiosk)";
       bKiosk.onclick = () => engine.createTicket(cust.id, { source: "kiosk" });
       const bOnline = document.createElement("button");
-      bOnline.type = "button"; bOnline.className = "btn btn-xs";
-      bOnline.textContent = isOverview() ? "Join from Home" : "Join Online";
+      bOnline.type = "button"; bOnline.className = "btn btn-xs"; bOnline.textContent = "Join Online";
       bOnline.onclick = () => engine.createTicket(cust.id, { source: "online" });
       intakeBar.append(bKiosk, bOnline);
     } else {
       if (activeTk.needsForms && activeTk.forms === "none") {
         const bTab = document.createElement("button");
-        bTab.type = "button"; bTab.className = "btn btn-xs btn-primary";
-        bTab.textContent = isOverview() ? "Start Title Forms" : "Use Form Tablet";
+        bTab.type = "button"; bTab.className = "btn btn-xs btn-primary"; bTab.textContent = "Use Form Tablet";
         bTab.onclick = () => engine.startFormOnTablet(activeTk.id);
         intakeBar.appendChild(bTab);
       }
       if (activeTk.needsForms) {
         const bForm = document.createElement("button");
-        bForm.type = "button"; bForm.className = "btn btn-xs";
-        bForm.textContent = isOverview() ? "View Title Forms ↗" : "Open 701-6 ↗";
-        bForm.onclick = () => openFormModal({
-          customerId: cust.id, ticketId: activeTk.id,
-          source: activeTk.assignedTablet
-            ? (isOverview() ? EQUIPMENT_CATALOG[activeTk.assignedTablet].ownerShortName : EQUIPMENT_CATALOG[activeTk.assignedTablet].shortName)
-            : "Form Tablet",
-        });
+        bForm.type = "button"; bForm.className = "btn btn-xs"; bForm.textContent = "Open 701-6 ↗";
+        bForm.onclick = () => openFormModal({ customerId: cust.id, ticketId: activeTk.id });
         intakeBar.appendChild(bForm);
       }
       if (activeTk.needsForms && activeTk.forms !== "printed") {
         const bPrint = document.createElement("button");
-        bPrint.type = "button"; bPrint.className = "btn btn-xs";
-        bPrint.textContent = isOverview() ? "🖨 Print Forms" : "🖨 Print";
+        bPrint.type = "button"; bPrint.className = "btn btn-xs"; bPrint.textContent = "🖨 Print";
         bPrint.onclick = () => engine.printFormsForTicket(activeTk.id, engine.currentNextMonthYm());
         intakeBar.appendChild(bPrint);
       }
@@ -424,25 +504,19 @@ function renderAllCustomerPhones() {
 
     const msgBox = unit.querySelector(".phone-messages");
     if (cust.messages.length === 0) {
-      msgBox.innerHTML = `<div class="empty-state">${isOverview() ? "No texts yet — click a demo button above to watch texts arrive." : "Waiting for intake or renewal reminder SMS…"}</div>`;
+      msgBox.innerHTML = `<div class="empty-state">Waiting for intake or renewal reminder SMS…</div>`;
     } else {
       for (const m of cust.messages) {
         const b = document.createElement("div");
         b.className = `sms-bubble ${m.direction === "outbound" ? "sms-outbound" : "sms-inbound"}`;
-        const metaRight = isOverview() ? m.ts : `${m.ts} • ${m.segments}s`;
-        const metaLeft = isOverview() ? (m.direction === "inbound" ? cust.firstName : "Broadway Tag") : m.kind;
         b.innerHTML = `
           <div>${escapeHtml(m.body)}</div>
-          <div class="sms-meta"><span>${metaLeft}</span><span>${metaRight}</span></div>
+          <div class="sms-meta"><span>${m.kind}</span><span>${m.ts} • ${m.segments}s</span></div>
         `;
         if (m.attachesForm) {
           const cta = document.createElement("button");
-          cta.type = "button"; cta.className = "sms-form-cta";
-          cta.textContent = isOverview() ? "📄 Fill Out Oklahoma Title Forms" : "📄 Open Oklahoma 701-6 & 722-1";
-          cta.onclick = () => openFormModal({
-            customerId: cust.id, ticketId: activeTk ? activeTk.id : null,
-            source: `${cust.shortName} Phone SMS`,
-          });
+          cta.type = "button"; cta.className = "sms-form-cta"; cta.textContent = "📄 Open Oklahoma 701-6 & 722-1";
+          cta.onclick = () => openFormModal({ customerId: cust.id, ticketId: activeTk ? activeTk.id : null });
           b.appendChild(cta);
         }
         msgBox.appendChild(b);
@@ -455,7 +529,6 @@ function renderAllCustomerPhones() {
     });
     const unstopBtn = unit.querySelector(".qchip[data-unstop]");
     if (unstopBtn) unstopBtn.onclick = () => engine.clearStopForDemo(cust.id);
-
     const form = unit.querySelector(".phone-composer");
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -464,54 +537,29 @@ function renderAllCustomerPhones() {
       engine.receiveCustomerSms(cust.id, inp.value);
       inp.value = "";
     };
-
     grid.appendChild(unit);
   }
-}
 
-/** ZONE 2: Clerk Call Pads + Active Line */
-function renderClerkStations() {
+  // Clerk ESP32 Stations
   const wrap = $("clerk-esp-list");
   const waitingCount = engine.getWaitingTickets().length;
   wrap.innerHTML = "";
-
   for (const st of engine.stations) {
     const cur = st.activeTicketId ? engine.tickets.find((t) => t.id === st.activeTicketId && t.state === "called") : null;
     const card = document.createElement("div");
     card.className = `clerk-esp-card ${st.paused ? "paused" : ""}`;
-
-    const badge = st.paused
-      ? `<span class="badge badge-amber">Paused</span>`
-      : cur
-        ? `<span class="badge badge-green">Helping #${cur.number}</span>`
-        : `<span class="badge badge-blue">Open</span>`;
-
-    let oledText;
-    if (isOverview()) {
-      oledText = cur
-        ? `Helping #${cur.number} ${cur.shortName}<br>${cur.serviceName} • ${friendlyFormsState(cur.forms)}`
-        : st.paused
-          ? `Window Paused<br>${waitingCount} waiting in lobby`
-          : `Ready for next customer<br>${waitingCount} waiting in lobby`;
-    } else {
-      oledText = cur
-        ? `#${cur.number} ${cur.shortName} (${cur.vehicles}v) • Code ${cur.code}<br>${cur.serviceId} • forms: ${cur.forms}`
-        : st.paused
-          ? `STATION PAUSED<br>${waitingCount} waiting in line`
-          : `READY FOR NEXT CUSTOMER<br>${waitingCount} waiting in line`;
-    }
-
+    const badge = st.paused ? `<span class="badge badge-amber">Paused</span>` : cur ? `<span class="badge badge-green">Serving #${cur.number}</span>` : `<span class="badge badge-blue">Ready</span>`;
+    const oledText = cur
+      ? `#${cur.number} ${cur.shortName} (${cur.vehicles}v) • Code ${cur.code}<br>${cur.serviceId} • forms: ${cur.forms}`
+      : st.paused ? `STATION PAUSED<br>${waitingCount} waiting in line` : `READY FOR NEXT CUSTOMER<br>${waitingCount} waiting in line`;
     card.innerHTML = `
-      <div class="clerk-esp-top">
-        <strong>${st.name} — ${st.clerkName}</strong>
-        ${badge}
-      </div>
+      <div class="clerk-esp-top"><strong>${st.name} — ${st.clerkName}</strong>${badge}</div>
       <div class="clerk-oled">${oledText}</div>
       <div class="clerk-keys">
-        <button type="button" class="esp-key esp-key-next">${isOverview() ? "Call Next" : "NEXT"}</button>
-        <button type="button" class="esp-key esp-key-recall">${isOverview() ? "Ring Again" : "RECALL"}</button>
-        <button type="button" class="esp-key esp-key-skip">${isOverview() ? "Skip" : "SKIP"}</button>
-        <button type="button" class="esp-key esp-key-pause ${st.paused ? "active" : ""}">${st.paused ? (isOverview() ? "Re-open" : "UNPAUSE") : (isOverview() ? "Pause" : "PAUSE")}</button>
+        <button type="button" class="esp-key esp-key-next">NEXT</button>
+        <button type="button" class="esp-key esp-key-recall">RECALL</button>
+        <button type="button" class="esp-key esp-key-skip">SKIP</button>
+        <button type="button" class="esp-key esp-key-pause ${st.paused ? "active" : ""}">${st.paused ? "UNPAUSE" : "PAUSE"}</button>
       </div>
     `;
     const [bNext, bRecall, bSkip, bPause] = card.querySelectorAll(".esp-key");
@@ -521,157 +569,171 @@ function renderClerkStations() {
     bPause.onclick = () => engine.stationAction(st.id, "PAUSE");
     wrap.appendChild(card);
   }
-}
 
-function renderTicketsQueue() {
+  // Active Queue
   const line = engine.getLineTickets();
   const called = engine.tickets.filter((t) => t.state === "called");
-  $("queue-summary-badge").textContent = `${line.length} waiting • ${called.length} at counter`;
-
+  $("queue-summary-badge").textContent = `${line.length} waiting • ${called.length} at window`;
   const list = $("case-list");
-  if (engine.tickets.length === 0) {
-    list.innerHTML = `<div class="empty-state">Nobody in line right now.</div>`;
-    return;
-  }
-
-  list.innerHTML = "";
-  const sorted = [...engine.tickets].reverse();
-  for (const t of sorted) {
+  list.innerHTML = engine.tickets.length ? "" : `<div class="empty-state">Queue is empty.</div>`;
+  for (const t of [...engine.tickets].reverse()) {
     const pos = engine.getTicketPosition(t.id);
     const badgeMap = {
-      booked: [isOverview() ? "Joined Online (On Way)" : "Booked (Online)", "badge-blue"],
-      waiting: [t.priority > 0 ? `#${pos} Next Up (Returned!)` : `#${pos} Waiting in Lobby`, "badge-amber"],
+      booked: ["Booked (Online)", "badge-blue"],
+      waiting: [t.priority > 0 ? `#${pos} Waiting (Priority!)` : `#${pos} Waiting`, "badge-amber"],
       called: [`At ${t.stationName}`, "badge-green"],
-      missed: [isOverview() ? "Stepped Out (Texted)" : "Missed (Reply HERE)", "badge-red"],
-      done: ["Finished", "badge-green"],
+      missed: ["Missed (Reply HERE)", "badge-red"],
+      done: ["Done", "badge-green"],
       left: ["Left Line", ""],
     };
     const [bText, bClass] = badgeMap[t.state] || [t.state, ""];
-
     const item = document.createElement("div");
     item.className = "case-item";
     item.innerHTML = `
       <div class="case-top">
-        <span class="case-code">#${t.number} • ${t.shortName}${isOverview() ? "" : ` <small style="color:#64748b;font-weight:600;">(${t.code})</small>`}</span>
+        <span class="case-code">#${t.number} • ${t.shortName} <small style="color:#64748b;font-weight:600;">(${t.code})</small></span>
         <span class="badge ${bClass}">${bText}</span>
       </div>
-      <div class="case-meta">${t.serviceName} • ${isOverview() ? friendlyFormsState(t.forms) : `Intake: ${t.source} • Forms: <strong>${t.forms}</strong>`}</div>
+      <div class="case-meta">${t.serviceName} • Intake: ${t.source} • Forms: <strong>${t.forms}</strong></div>
       <div class="case-actions"></div>
     `;
-
     const actions = item.querySelector(".case-actions");
     if (t.state === "waiting") {
       const openSt = engine.stations.find((s) => !s.paused && !s.activeTicketId) || engine.stations[0];
       const bCall = document.createElement("button");
-      bCall.type = "button"; bCall.className = "btn btn-xs btn-primary";
-      bCall.textContent = `Call to ${openSt.name}`;
+      bCall.type = "button"; bCall.className = "btn btn-xs btn-primary"; bCall.textContent = `Call → ${openSt.name}`;
       bCall.onclick = () => engine.stationAction(openSt.id, "CALL", t.id);
       actions.appendChild(bCall);
     }
     if (t.state === "called" && t.stationId) {
       const bDone = document.createElement("button");
-      bDone.type = "button"; bDone.className = "btn btn-xs btn-primary"; bDone.textContent = "✓ Mark Finished";
+      bDone.type = "button"; bDone.className = "btn btn-xs btn-primary"; bDone.textContent = "✓ Complete Visit";
       bDone.onclick = () => engine.stationAction(t.stationId, "DONE");
       actions.appendChild(bDone);
     }
     if (t.needsForms && ["booked", "waiting", "called"].includes(t.state)) {
       const bOpen = document.createElement("button");
-      bOpen.type = "button"; bOpen.className = "btn btn-xs";
-      bOpen.textContent = isOverview() ? "View Customer Forms ↗" : "Inspect Form 701-6 ↗";
-      bOpen.onclick = () => openFormModal({
-        customerId: t.customerId, ticketId: t.id,
-        source: t.assignedTablet ? EQUIPMENT_CATALOG[t.assignedTablet].shortName : "Form Tablet",
-      });
+      bOpen.type = "button"; bOpen.className = "btn btn-xs"; bOpen.textContent = "Inspect Form 701-6 ↗";
+      bOpen.onclick = () => openFormModal({ customerId: t.customerId, ticketId: t.id });
       actions.appendChild(bOpen);
     }
-
     list.appendChild(item);
   }
-}
 
-/** ZONE 3: Reminders, Tech Event Log & Equipment Grid */
-function renderReminders() {
+  // Tech Wall Dial + Sign
+  drawCrowPanelCanvas($("dial-preview-canvas"), $("dial-bezel"));
+  const pub = engine.getPublicWait();
+  const [l1, l2] = signLines(pub);
+  $("sign-line1").textContent = l1;
+  $("sign-line2").textContent = l2 || "—";
+  $("dial-meta").textContent = `Public: ${pub ? `${pub.text} (${pub.source})` : "Closed"} • Calc Est: ${engine.getCalculatedEstimateMinutes()}m`;
+  $("agent-wait-pill").textContent = `Public Wait: ${pub ? `${pub.text} (${pub.source})` : "Closed"}`;
+  $("dial-hold").textContent = engine.dial.speed === 60 ? "Clock: 60× ON" : "Hold: 60× Clock";
+
+  // Reminders
   const activeCount = engine.reminders.filter((r) => !r.stoppedAt && !engine.isStopped(r.mobile)).length;
   $("rem-count").textContent = `${activeCount} enrolled`;
-  const wrap = $("reminder-list");
-  if (engine.reminders.length === 0) {
-    wrap.innerHTML = `<div class="empty-state">No annual reminders enrolled yet.</div>`;
-    return;
-  }
-  wrap.innerHTML = engine.reminders.map((r) => {
+  $("reminder-list").innerHTML = engine.reminders.map((r) => {
     const cust = engine.getCustomer(r.customerId);
     const stopped = Boolean(r.stoppedAt) || engine.isStopped(r.mobile);
     return `
       <div class="rem-card ${stopped ? "stopped" : ""}">
-        <div class="rem-top">
-          <span>${escapeHtml(r.label)}</span>
-          <span class="badge ${stopped ? "badge-red" : "badge-green"}">${stopped ? (isOverview() ? "Unsubscribed" : "STOPPED") : engine.formatMonthName(r.month)}</span>
-        </div>
-        <div class="muted-small">${cust ? cust.firstName + " " + cust.lastName : ""}${isOverview() ? "" : ` • ${r.mobile}`}</div>
-        <div class="muted-small">${r.lastSentAt ? `Reminder sent at ${r.lastSentAt} (scheduled for next year)` : stopped ? "Will be skipped automatically" : "Ready for next reminder run"}</div>
+        <div class="rem-top"><span>${escapeHtml(r.label)}</span><span class="badge ${stopped ? "badge-red" : "badge-green"}">${stopped ? "STOPPED" : engine.formatMonthName(r.month)}</span></div>
+        <div class="muted-small">${cust ? cust.shortName : ""} • ${r.mobile}</div>
+        <div class="muted-small">${r.lastSentAt ? `Sent ${r.lastSentAt} (rolled +12m)` : stopped ? "Skipped automatically" : "Due in next batch"}</div>
       </div>`;
   }).join("");
-}
 
-function renderEventLog() {
+  // Event Log
   $("log-count").textContent = `${engine.events.length} events`;
-  const wrap = $("event-log");
-  if (engine.events.length === 0) {
-    wrap.innerHTML = `<div class="empty-state">Live ESP-NOW frames, Box↔Edge messages, dial turns, and SMS rules stream here.</div>`;
-    return;
-  }
-  wrap.innerHTML = engine.events.slice(0, 40).map((ev) => `
+  $("event-log").innerHTML = engine.events.slice(0, 40).map((ev) => `
     <div class="log-row cat-${ev.category}">
-      <div class="log-top">
-        <span>${escapeHtml(ev.title)}</span>
-        <span style="color:#64748b;font-weight:500;">${ev.ts}</span>
-      </div>
+      <div class="log-top"><span>${escapeHtml(ev.title)}</span><span style="color:#64748b;font-weight:500;">${ev.ts}</span></div>
       <div style="color:#334155;">${escapeHtml(ev.detail)}</div>
       ${ev.rule ? `<span class="log-rule">${escapeHtml(ev.rule)}</span>` : ""}
     </div>`).join("");
-}
 
-function renderEquipmentGrid() {
-  const grid = $("equip-grid");
-  grid.innerHTML = "";
+  // Equipment Grid
+  const eqGrid = $("equip-grid");
+  eqGrid.innerHTML = "";
   for (const eq of Object.values(EQUIPMENT_CATALOG)) {
-    const info = getEquipmentInfo(eq.id, viewMode);
     const card = document.createElement("button");
     card.type = "button";
     card.className = `equip-mini ${eq.id === selectedEquipmentId ? "active" : ""}`;
     card.dataset.eqId = eq.id;
-    card.innerHTML = `<strong>${info.shortName}</strong><span>${info.category} • ${info.cost}</span>`;
+    card.innerHTML = `<strong>${eq.shortName}</strong><span>${eq.category} • ${eq.cost}</span>`;
     card.onclick = () => inspectEquipment(eq.id, false);
-    grid.appendChild(card);
+    eqGrid.appendChild(card);
   }
 }
 
 function renderAll() {
-  renderTelemetry();
-  renderDiagrams();
-  renderAllCustomerPhones();
-  renderClerkStations();
-  renderTicketsQueue();
-  renderCrowPanelDial();
-  renderReminders();
-  renderEventLog();
-  renderEquipmentGrid();
+  if (isOverview()) renderOverview();
+  else renderTechView();
 }
 
 engine.subscribe((type) => {
   if (type === "dial_tick") {
-    renderCrowPanelDial();
-    renderDiagrams();
+    if (isOverview()) renderOverview();
+    else {
+      drawCrowPanelCanvas($("dial-preview-canvas"), $("dial-bezel"));
+      renderTechDiagrams();
+    }
     return;
   }
   renderAll();
 });
 
-// View Mode Switcher
+// ============================================================================
+// EVENT BINDINGS
+// ============================================================================
 $("mode-overview").onclick = () => setViewMode("overview");
 $("mode-tech").onclick = () => setViewMode("tech");
 
-// Wall Dial Controls
+// Overview Step Buttons & Simple Tool Controls
+document.querySelectorAll(".ov-step-btn").forEach((btn) => {
+  btn.onclick = () => {
+    clearAutoPlay();
+    runOverviewStep(Number(btn.dataset.ovStep));
+  };
+});
+
+$("ov-play-all").onclick = () => {
+  if (autoPlayTimers.length > 0) {
+    clearAutoPlay();
+    return;
+  }
+  engine.reset();
+  $("ov-play-all").textContent = "■ Stop";
+  runOverviewStep(1);
+  scheduleStep(2300, () => runOverviewStep(2));
+  scheduleStep(4600, () => runOverviewStep(3));
+  scheduleStep(7000, () => runOverviewStep(4));
+  scheduleStep(9600, () => {
+    runOverviewStep(5);
+    clearAutoPlay();
+  });
+};
+
+$("ov-open-forms").onclick = () => {
+  const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
+  openFormModal({ customerId: tk ? tk.customerId : "cust_sarah", ticketId: tk ? tk.id : null });
+};
+
+$("ov-btn-call-next").onclick = () => {
+  const openSt = engine.stations.find((s) => !s.paused && !s.activeTicketId) || engine.stations[0];
+  engine.stationAction(openSt.id, "NEXT");
+};
+$("ov-btn-skip").onclick = () => {
+  const busySt = engine.stations.find((s) => s.activeTicketId) || engine.stations[0];
+  engine.stationAction(busySt.id, "SKIP");
+};
+$("ov-btn-add-walkin").onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" });
+$("ov-dial-ccw").onclick = () => engine.turnWallDial(-1);
+$("ov-dial-cw").onclick = () => engine.turnWallDial(1);
+$("ov-dial-press").onclick = () => engine.pressWallDial();
+
+// Technical View Controls
 $("dial-ccw").onclick = () => engine.turnWallDial(-1);
 $("dial-cw").onclick = () => engine.turnWallDial(1);
 $("dial-press").onclick = () => engine.pressWallDial();
@@ -679,7 +741,6 @@ $("dial-hold").onclick = () => engine.holdWallDial60x();
 $("dial-amber").onclick = () => engine.fastForwardDialToEnding();
 $("dial-clear").onclick = () => engine.clearPostedWait();
 
-// Intake & System Triggers
 $("btn-backup").onclick = () => engine.runNightlyBackup();
 $("btn-spawn-kiosk").onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" });
 $("btn-spawn-online").onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "online" });
@@ -687,10 +748,9 @@ $("btn-send-reminders").onclick = () => engine.sendDueRemindersNow();
 $("ed-close").onclick = () => {
   $("equip-detail-bar").hidden = true;
   selectedEquipmentId = null;
-  renderEquipmentGrid();
+  renderTechView();
 };
 
-// Demo Scenarios
 $("sc-walkin").onclick = () => {
   clearAutoPlay();
   const tk = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
@@ -731,7 +791,6 @@ $("sc-autoplay").onclick = () => {
   }
   engine.reset();
   $("sc-autoplay").textContent = "■ Stop Demo";
-
   scheduleStep(300, () => engine.turnWallDial(1));
   scheduleStep(1100, () => engine.pressWallDial());
   scheduleStep(2000, () => {
@@ -762,14 +821,10 @@ $("sc-reset").onclick = () => {
   renderAll();
 };
 
-// Live Form Modal
+// Form Modal
 $("btn-open-live-form").onclick = () => {
   const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
-  openFormModal({
-    customerId: tk ? tk.customerId : "cust_sarah",
-    ticketId: tk ? tk.id : null,
-    source: "Form Tablet",
-  });
+  openFormModal({ customerId: tk ? tk.customerId : "cust_sarah", ticketId: tk ? tk.id : null });
 };
 $("fm-close").onclick = closeFormModal;
 $("form-modal").onclick = (e) => { if (e.target === $("form-modal")) closeFormModal(); };
@@ -781,7 +836,7 @@ $("fm-print-btn").onclick = () => {
   closeFormModal();
 };
 
-// Initialize view mode & rich opening state
+// Seed initial live state & render active view
 setViewMode(viewMode);
 setTimeout(() => {
   const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
@@ -793,4 +848,4 @@ setTimeout(() => {
   engine.createTicket("cust_elena", { source: "online", serviceId: "title" });
   engine.receiveCustomerSms("cust_dave", "STOP");
   renderAll();
-}, 250);
+}, 200);

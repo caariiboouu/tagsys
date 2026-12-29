@@ -330,3 +330,83 @@ export function getEquipmentInfo(id, mode) {
     cost: eq.cost,
   };
 }
+
+/**
+ * OVERVIEW DIAGRAM A — Ultra-clean ASD-STE100 5-Step Flow (highlights the active step!)
+ */
+export function renderOverviewFlowDiagram(container, activeStep, engine) {
+  const steps = [
+    { n: 1, title: "1. Check in", sub: "Lobby tablet or website", x: 16 },
+    { n: 2, title: "2. Fill forms", sub: "Print at counter", x: 168 },
+    { n: 3, title: "3. Call next", sub: "TV chimes + text", x: 320 },
+    { n: 4, title: "4. Set wait", sub: "Wall dial + sign", x: 472 },
+    { n: 5, title: "5. Remind", sub: "Yearly tag text", x: 624 },
+  ];
+
+  const arrows = [0, 1, 2, 3].map((i) => {
+    const x1 = steps[i].x + 136;
+    const x2 = steps[i + 1].x - 4;
+    const lit = i + 1 < activeStep;
+    return `<line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="${lit ? "#059669" : "#94a3b8"}" stroke-width="2.5" marker-end="url(#ov-arr)"/>`;
+  }).join("");
+
+  const nodes = steps.map((s) => {
+    const isCurrent = s.n === activeStep;
+    const isPast = s.n < activeStep;
+    const fill = isCurrent ? "#1d4ed8" : isPast ? "#ecfdf5" : "#ffffff";
+    const stroke = isCurrent ? "#1e40af" : isPast ? "#10b981" : "#cbd5e1";
+    const fg = isCurrent ? "#ffffff" : "#0f172a";
+    const subFg = isCurrent ? "#dbeafe" : "#475569";
+    return `
+      <g class="svg-node" data-ov-jump="${s.n}">
+        <rect x="${s.x}" y="22" width="134" height="80" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${isCurrent ? 3 : 2}"/>
+        <text x="${s.x + 67}" y="54" text-anchor="middle" font-size="13.5" font-weight="800" fill="${fg}">${s.title}</text>
+        <text x="${s.x + 67}" y="76" text-anchor="middle" font-size="11" fill="${subFg}">${s.sub}</text>
+      </g>
+    `;
+  }).join("");
+
+  const pub = engine.getPublicWait();
+  const statusLine = `Live now: ${engine.getWaitingTickets().length} waiting  •  Wait time: ${pub ? pub.text : "Closed"}  •  ${engine.edgeStats.inboundCount + engine.edgeStats.outboundCount} text messages sent`;
+
+  container.innerHTML = `
+    <svg class="flow-svg" viewBox="0 0 774 140" role="img" aria-label="Five steps of a customer visit">
+      <defs>
+        <marker id="ov-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+        </marker>
+      </defs>
+      ${arrows}
+      ${nodes}
+      <text x="387" y="126" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">${esc(statusLine)}</text>
+    </svg>
+  `;
+}
+
+/**
+ * OVERVIEW DIAGRAM B — Ultra-clean 2-Box ASD-STE100 Privacy Picture
+ */
+export function renderOverviewPrivacyDiagram(container) {
+  container.innerHTML = `
+    <svg class="flow-svg" viewBox="0 0 960 175" role="img" aria-label="Private office data versus public website data">
+      <rect x="14" y="14" width="430" height="146" rx="14" fill="#f0fdf4" stroke="#10b981" stroke-width="2.5"/>
+      <text x="34" y="42" font-size="14" font-weight="800" fill="#065f46">Inside your office (Private)</text>
+      <text x="34" y="70" font-size="13" fill="#0f172a">• Oklahoma title forms (701-6 and 722-1)</text>
+      <text x="34" y="96" font-size="13" fill="#0f172a">• Customer names, addresses, and vehicle numbers</text>
+      <text x="34" y="122" font-size="13" fill="#0f172a">• Your counter printer and office computer</text>
+      <text x="34" y="146" font-size="12" font-weight="700" fill="#047857">This data never goes to the public website.</text>
+
+      <line x1="448" y1="88" x2="512" y2="88" stroke="#64748b" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <rect x="454" y="64" width="52" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="480" y="84" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">NO</text>
+      <text x="480" y="99" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">FORMS</text>
+
+      <rect x="516" y="14" width="430" height="146" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.5"/>
+      <text x="536" y="42" font-size="14" font-weight="800" fill="#1e40af">On the website and phone line (Public)</text>
+      <text x="536" y="70" font-size="13" fill="#0f172a">• Current wait time and open hours</text>
+      <text x="536" y="96" font-size="13" fill="#0f172a">• Ticket numbers and turn text messages</text>
+      <text x="536" y="122" font-size="13" fill="#0f172a">• Yearly tag reminders (phone, month, and car name)</text>
+      <text x="536" y="146" font-size="12" font-weight="700" fill="#1d4ed8">Your current Cox desk phones keep working as usual.</text>
+    </svg>
+  `;
+}

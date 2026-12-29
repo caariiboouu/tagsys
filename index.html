@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Broadway Tag Agency — Live System Demonstration</title>
+  <title>Broadway Tag Agency — System Demonstration</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232563eb'/><text x='16' y='21' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='14'>OK</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="view-overview">
-  <!-- TOP HEADER -->
+  <!-- TOP HEADER WITH CLEAR VIEW SWITCH -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge">OK</div>
       <div>
-        <h1>Broadway Tag Agency — Live System Demo</h1>
-        <p class="subtitle ov-only">3900 S Broadway, Ste 2E, Edmond • Works with your existing office phone (405) 341-1400</p>
+        <h1>Broadway Tag Agency — System Demo</h1>
+        <p class="subtitle ov-only">3900 S Broadway, Ste 2E, Edmond • Phone number: (405) 341-1400</p>
         <p class="subtitle tech-only">3900 S Broadway, Ste 2E, Edmond • Existing Cox Voice (405) 341-1400 + Box / Edge / ESP-NOW Stack</p>
       </div>
     </div>
@@ -26,163 +26,141 @@
         <button type="button" class="vs-btn" id="mode-tech" data-mode="tech">Technical View</button>
       </div>
 
-      <div class="telemetry-strip">
-        <span class="chip chip-ok ov-only">Office Phones: Unchanged</span>
-        <span class="chip chip-ok tech-only" title="Voice remains untouched on Cox Business VoiceManager">Cox Voice: Untouched</span>
-        <span class="chip chip-info" id="stat-sms">Texts Sent: 0 ($0.00)</span>
-        <span class="chip chip-ok" id="stat-server">Auto Nightly Backups: On</span>
-        <button type="button" class="btn btn-sm btn-ghost tech-only" id="btn-backup">Run Nightly Backup</button>
+      <div class="telemetry-strip tech-only">
+        <span class="chip chip-ok" title="Voice remains untouched on Cox Business VoiceManager">Cox Voice: Untouched</span>
+        <span class="chip chip-info" id="stat-sms">Edge SMS: 0 ($0.00)</span>
+        <span class="chip chip-ok" id="stat-server">Box: 16 GB • ESP-NOW 5/6 • Tailscale OK</span>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-backup">Run Nightly Backup</button>
       </div>
     </div>
   </header>
 
-  <!-- STICKY DEMO CASES + NATURAL FLOW NAVIGATION -->
-  <section class="scenario-bar" aria-label="Demo scenarios and flow">
-    <div class="scenario-group">
-      <span class="scenario-label ov-only">Try a Demo:</span>
-      <span class="scenario-label tech-only">Demo Cases:</span>
-      <button type="button" class="btn btn-primary btn-sm" id="sc-autoplay">▶ Watch a Full Day</button>
-      <button type="button" class="btn btn-sm" id="sc-walkin">1. Walk-In Title Customer</button>
-      <button type="button" class="btn btn-sm" id="sc-online-skip">2. Join Line from Home</button>
-      <button type="button" class="btn btn-sm" id="sc-dial">3. Update Wait-Time Dial</button>
-      <button type="button" class="btn btn-sm" id="sc-reminders">4. Annual Tag Reminders</button>
-      <button type="button" class="btn btn-sm btn-ghost" id="sc-reset">↺ Reset</button>
-    </div>
-    <nav class="flow-jump" aria-label="Jump to section">
-      <a href="#zone-customers" class="flow-pill flow-pill-blue">
-        <span class="ov-only">1. Customers (Intake)</span>
-        <span class="tech-only">1. Customers (Intake)</span>
-      </a>
-      <span class="flow-sep">→</span>
-      <a href="#zone-agents" class="flow-pill flow-pill-green">
-        <span class="ov-only">2. Counter Staff (Processing)</span>
-        <span class="tech-only">2. Tag Agents (Processing)</span>
-      </a>
-      <span class="flow-sep">→</span>
-      <a href="#zone-system" class="flow-pill flow-pill-purple">
-        <span class="ov-only">3. System &amp; Equipment</span>
-        <span class="tech-only">3. System Components</span>
-      </a>
-    </nav>
-  </section>
-
-  <main class="page-flow">
-    <!-- ================================================================ -->
-    <!-- ZONE 1: CUSTOMERS — INTAKE FLOW DIAGRAM + 4 LIVE SMARTPHONES     -->
-    <!-- ================================================================ -->
-    <section id="zone-customers" class="zone zone-customers">
-      <div class="zone-header">
-        <div class="zone-header-left">
-          <span class="zone-tag zone-tag-blue ov-only">1 • CUSTOMERS (INTAKE)</span>
-          <span class="zone-tag zone-tag-blue tech-only">STAGE 1 • INTAKE</span>
-          <div>
-            <h2 class="ov-only">What Your Customers Experience — Check-In, Forms &amp; Text Alerts</h2>
-            <h2 class="tech-only">Customers — Kiosk / Online Intake, Form Tablets &amp; Live SMS Phones</h2>
-            <p class="zone-desc ov-only">Walk-ins check in at the lobby stand, online visitors get in line from home, title customers fill out neat forms on a tablet, and everyone gets live text alerts from (405) 341-1400.</p>
-            <p class="zone-desc tech-only">All 4 virtual customers shown side-by-side simultaneously: Kiosk (/kiosk), Online Edge (/join), Form Tablets (/start → 701-6 &amp; 722-1), and live Edge SMS via (405) 341-1400.</p>
-          </div>
-        </div>
-        <div class="zone-header-actions">
-          <button type="button" class="btn btn-sm" id="btn-spawn-kiosk">
-            <span class="ov-only">+ Walk-In Customer</span>
-            <span class="tech-only">+ Walk-In (Kiosk)</span>
-          </button>
-          <button type="button" class="btn btn-sm" id="btn-spawn-online">
-            <span class="ov-only">+ Online Customer</span>
-            <span class="tech-only">+ Online Join</span>
-          </button>
-          <button type="button" class="btn btn-sm btn-primary" id="btn-open-live-form">
-            <span class="ov-only">Try Customer Title Forms</span>
-            <span class="tech-only">Open 701-6 / 722-1 Form Modal</span>
-          </button>
-        </div>
+  <!-- ==================================================================== -->
+  <!-- OVERVIEW MODE (ASD-STE100 PLAIN ENGLISH — CALM, STEP-BY-STEP STORY)  -->
+  <!-- ==================================================================== -->
+  <main class="ov-page ov-only" id="overview-root">
+    <!-- Plain Hero Summary -->
+    <section class="ov-hero">
+      <div class="ov-hero-text">
+        <h2>How the office system works</h2>
+        <p>Your current office phone number <strong>(405) 341-1400</strong> stays the same. Customers check in, fill out Oklahoma title forms, and get text messages about their turn. All private title paperwork stays inside your office.</p>
       </div>
-
-      <!-- Focused Live Diagram 1: Customer Intake Flow -->
-      <div class="diagram-card">
-        <div class="diagram-caption">
-          <span class="ov-only">How customers enter the line (click any box to try it)</span>
-          <span class="tech-only">Live Intake Flow — Kiosk / Edge Online Join / Form Tablets / SMS Alerts (interactive)</span>
-        </div>
-        <div id="diagram-intake" class="diagram-wrap"></div>
+      <div class="ov-hero-actions">
+        <button type="button" class="btn btn-primary ov-btn-lg" id="ov-play-all">▶ Play all 5 steps</button>
+        <button type="button" class="btn ov-btn-lg" id="ov-open-forms">Open Oklahoma title forms</button>
       </div>
-
-      <!-- 4 Simultaneous Live Customer Smartphones -->
-      <div id="phones-grid" class="phones-grid"></div>
     </section>
 
-    <!-- ================================================================ -->
-    <!-- ZONE 2: TAG AGENTS — PROCESSING DIAGRAM, STATIONS & WALL DIAL    -->
-    <!-- ================================================================ -->
-    <section id="zone-agents" class="zone zone-agents">
-      <div class="zone-header">
-        <div class="zone-header-left">
-          <span class="zone-tag zone-tag-green ov-only">2 • COUNTER STAFF (PROCESSING)</span>
-          <span class="zone-tag zone-tag-green tech-only">STAGE 2 • PROCESSING</span>
-          <div>
-            <h2 class="ov-only">What Your Clerks Use — One-Tap Call Pads, Lobby TV &amp; Wait-Time Dial</h2>
-            <h2 class="tech-only">Tag Agents — Waveshare 4" Counter Modules, Live Line &amp; CrowPanel Wall Dial</h2>
-            <p class="zone-desc ov-only">Clerks never have to leave Service Oklahoma: one tap on their desk pad calls the next customer, chimes the Lobby TV, and texts their phone. Turn the wall dial anytime to update wait times everywhere.</p>
-            <p class="zone-desc tech-only">3 Waveshare 4" ESP32 station modules (NEXT / RECALL / SKIP / PAUSE), live priority line queue, Brother HL Counter Printer, Lobby /board TV, Outdoor 64×32 LED Sign, and CrowPanel 1.28" Wall Dial.</p>
-          </div>
-        </div>
-        <div class="zone-header-actions">
-          <span class="badge badge-green" id="agent-wait-pill">Current Wait: About 15 minutes</span>
-        </div>
+    <!-- 5 Clear Steps of a Customer Visit -->
+    <section class="ov-section">
+      <div class="ov-step-bar" role="tablist" aria-label="Five steps of a customer visit">
+        <button type="button" class="ov-step-btn active" data-ov-step="1">
+          <span class="ov-step-num">1</span>
+          <span>Customer checks in</span>
+        </button>
+        <button type="button" class="ov-step-btn" data-ov-step="2">
+          <span class="ov-step-num">2</span>
+          <span>Customer fills forms</span>
+        </button>
+        <button type="button" class="ov-step-btn" data-ov-step="3">
+          <span class="ov-step-num">3</span>
+          <span>Clerk calls customer</span>
+        </button>
+        <button type="button" class="ov-step-btn" data-ov-step="4">
+          <span class="ov-step-num">4</span>
+          <span>Staff sets wait time</span>
+        </button>
+        <button type="button" class="ov-step-btn" data-ov-step="5">
+          <span class="ov-step-num">5</span>
+          <span>Yearly tag reminder</span>
+        </button>
       </div>
 
-      <!-- Focused Live Diagram 2: Counter Processing, TV, Dial & Printer -->
-      <div class="diagram-card">
-        <div class="diagram-caption">
-          <span class="ov-only">How the wall dial, counter windows, Lobby TV, window sign, and printer stay in sync</span>
-          <span class="tech-only">Live Counter &amp; Signage Loop — CrowPanel Dial → 3 Windows → /board TV, 64×32 LED Sign &amp; Counter Printer</span>
+      <!-- Focused Visual Story Diagram + Plain ASD-STE100 Explanation -->
+      <div class="ov-story-grid">
+        <div class="ov-story-left">
+          <div class="ov-explain" id="ov-step-explain">
+            <h3 id="ov-step-title">Step 1: Customer checks in</h3>
+            <p id="ov-step-body">A walk-in customer taps the check-in tablet in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.</p>
+          </div>
+          <div id="ov-diagram-flow" class="ov-diagram-box"></div>
         </div>
-        <div id="diagram-processing" class="diagram-wrap"></div>
+
+        <!-- Clean Customer Phone Preview (2 Simple Phones, Zero Clutter) -->
+        <div class="ov-story-right">
+          <div class="ov-phones-head">
+            <h3>What the customer sees on their phone</h3>
+            <span class="badge badge-blue">Texts from (405) 341-1400</span>
+          </div>
+          <div id="ov-phones-pair" class="ov-phones-pair"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Try the 2 Simple Staff Tools -->
+    <section class="ov-section">
+      <div class="ov-section-head">
+        <h2>Try the two staff tools</h2>
+        <p>Your staff does not need new computer skills. Each tool has simple buttons.</p>
       </div>
 
-      <!-- 3 Counter Windows Side-by-Side -->
-      <div class="sub-label ov-only">Clerk Window Call Pads (Tap to Call Next Customer)</div>
-      <div class="sub-label tech-only">Counter Stations — Waveshare 4" ESP32 Modules (ESP-NOW → Box)</div>
-      <div id="clerk-esp-list" class="clerk-stations-grid"></div>
-
-      <!-- Active Queue + CrowPanel Wall Dial & LED Sign -->
-      <div class="agents-lower-grid">
-        <div class="card">
-          <div class="card-head">
-            <h3 class="ov-only">Current Lobby Line</h3>
-            <h3 class="tech-only">Active Line Queue (Intake → Counter)</h3>
-            <span class="badge badge-amber" id="queue-summary-badge">0 waiting</span>
-          </div>
-          <div id="case-list" class="case-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h3 class="ov-only">Wall Wait-Time Dial &amp; Front Window Sign</h3>
-            <h3 class="tech-only">CrowPanel 1.28" Wall Dial &amp; Outdoor LED Sign</h3>
-            <span class="badge badge-purple ov-only">Updates TV, Sign &amp; Website</span>
-            <span class="badge badge-purple tech-only">ESP-NOW • role: dial / sign</span>
-          </div>
-
-          <div class="crowpanel-wrap">
-            <div class="crowpanel-bezel" id="dial-bezel">
-              <canvas id="dial-preview-canvas" width="180" height="180"></canvas>
+      <div class="ov-tools-grid">
+        <!-- Simple Clerk Call Pad + Lobby TV Preview -->
+        <div class="ov-tool-card">
+          <div class="ov-tool-top">
+            <div>
+              <h3>1. Clerk call pad at each window</h3>
+              <p>Press <strong>Call next</strong> to call the next customer. The lobby TV chimes and shows the window number. The customer gets a text message.</p>
             </div>
-            <div class="crowpanel-side">
+          </div>
+
+          <div class="ov-tv-preview" id="ov-tv-preview">
+            <div class="ov-tv-bar">
+              <span>BROADWAY TAG AGENCY — LOBBY TV</span>
+              <span id="ov-tv-wait">Wait: About 15 minutes</span>
+            </div>
+            <div class="ov-tv-body">
+              <div>
+                <div class="ov-tv-label">NOW SERVING</div>
+                <div class="ov-tv-serving" id="ov-tv-serving">#102 Marcus T. → Window 2</div>
+              </div>
+              <div>
+                <div class="ov-tv-label">WAITING IN LOBBY</div>
+                <div class="ov-tv-waiting" id="ov-tv-waiting">1 customer waiting</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-pad-actions">
+            <button type="button" class="btn ov-pad-btn ov-pad-green" id="ov-btn-call-next">Call next customer</button>
+            <button type="button" class="btn ov-pad-btn ov-pad-amber" id="ov-btn-skip">Customer stepped out</button>
+            <button type="button" class="btn ov-pad-btn ov-pad-blue" id="ov-btn-add-walkin">Add walk-in customer</button>
+          </div>
+        </div>
+
+        <!-- Simple Wall Wait Dial + Front Window Sign -->
+        <div class="ov-tool-card">
+          <div class="ov-tool-top">
+            <div>
+              <h3>2. Wall dial for the wait time</h3>
+              <p>Turn the dial to change the wait time by 5 minutes. Press <strong>Set wait</strong> to update the lobby TV, the front window sign, and the website at one time.</p>
+            </div>
+          </div>
+
+          <div class="ov-dial-stage">
+            <div class="crowpanel-bezel" id="ov-dial-bezel">
+              <canvas id="ov-dial-canvas" width="180" height="180"></canvas>
+            </div>
+            <div class="ov-dial-right">
               <div class="led-sign-mini">
-                <div class="led-line1" id="sign-line1">WAIT ABOUT</div>
-                <div class="led-line2" id="sign-line2">15 MIN</div>
+                <div class="led-line1" id="ov-sign-line1">WAIT ABOUT</div>
+                <div class="led-line2" id="ov-sign-line2">15 MIN</div>
               </div>
-              <div class="dial-meta" id="dial-meta">Showing everywhere: About 15 minutes</div>
+              <p class="ov-dial-note" id="ov-dial-note">The green ring shows that the posted wait is fresh. After 2 hours, the ring turns amber to remind staff to confirm it.</p>
               <div class="dial-btn-grid">
-                <button type="button" class="btn btn-xs" id="dial-ccw">⟲ -5 min</button>
-                <button type="button" class="btn btn-xs btn-primary" id="dial-press">● Post / Confirm</button>
-                <button type="button" class="btn btn-xs" id="dial-cw">+5 min ⟳</button>
-              </div>
-              <div class="dial-btn-row2">
-                <button type="button" class="btn btn-xs" id="dial-hold" title="Speeds up the 2-hour timer so you can watch green turn to amber">Speed Up Clock</button>
-                <button type="button" class="btn btn-xs" id="dial-amber" title="Jump to last 14 min to preview amber reminder light">Preview Amber</button>
-                <button type="button" class="btn btn-xs" id="dial-clear" title="Clear posted wait to fall back to automatic line estimate">Auto Estimate</button>
+                <button type="button" class="btn btn-sm" id="ov-dial-ccw">-5 min</button>
+                <button type="button" class="btn btn-sm btn-primary" id="ov-dial-press">Set wait</button>
+                <button type="button" class="btn btn-sm" id="ov-dial-cw">+5 min</button>
               </div>
             </div>
           </div>
@@ -190,106 +168,240 @@
       </div>
     </section>
 
-    <!-- ================================================================ -->
-    <!-- ZONE 3: SYSTEM COMPONENTS — PRIVACY DIAGRAM, REMINDERS & LOG     -->
-    <!-- ================================================================ -->
-    <section id="zone-system" class="zone zone-system">
-      <div class="zone-header">
-        <div class="zone-header-left">
-          <span class="zone-tag zone-tag-purple ov-only">3 • SYSTEM &amp; EQUIPMENT</span>
-          <span class="zone-tag zone-tag-purple tech-only">STAGE 3 • INFRASTRUCTURE</span>
-          <div>
-            <h2 class="ov-only">How It Protects Customer Privacy, Runs Tag Reminders &amp; What Equipment It Uses</h2>
-            <h2 class="tech-only">System Components — Two-Box Privacy Architecture, Renewal Scheduler &amp; Live Code</h2>
-            <p class="zone-desc ov-only">Your existing Cox phone stays untouched, customer title paperwork stays inside your office, and automated renewal reminders bring customers back next year.</p>
-            <p class="zone-desc tech-only">Strict two-box isolation: on-site Box (SQLite, forms, ESP-NOW gateway, Brother printer) connected via WireGuard/SSH tunnel to public Edge (wait time, SMS, 3-field renewal reminders).</p>
-          </div>
-        </div>
-        <div class="zone-header-actions">
-          <button type="button" class="btn btn-sm btn-primary" id="btn-send-reminders">
-            <span class="ov-only">Send Annual Tag Reminders Now</span>
-            <span class="tech-only">Send Due Reminders Now</span>
-          </button>
-        </div>
+    <!-- Privacy & Equipment (Plain ASD-STE100) -->
+    <section class="ov-section">
+      <div class="ov-section-head">
+        <h2>Privacy and office equipment</h2>
+        <p>Private customer paperwork stays inside your office. Your current Cox phones and counter printer stay in use.</p>
       </div>
 
-      <!-- Focused Live Diagram 3: Inside Office vs Public Cloud Privacy Diagram -->
-      <div class="diagram-card">
-        <div class="diagram-caption">
-          <span class="ov-only">What stays private inside your office vs. what runs on the public website &amp; phone network (click any item to inspect)</span>
-          <span class="tech-only">Two-Box Privacy Boundary — On-Site Box ⇄ WireGuard/Zod Link ⇄ Public Edge &amp; Cox Voice</span>
-        </div>
-        <div id="diagram-system" class="diagram-wrap"></div>
-      </div>
+      <div id="ov-diagram-privacy" class="ov-diagram-box" style="margin-bottom:14px;"></div>
 
-      <!-- OVERVIEW-ONLY: Plain-English 3 Pillars Summary -->
-      <div class="owner-pillars ov-only">
-        <div class="pillar-card">
-          <div class="pillar-icon">☎</div>
-          <h3>Your Office Phone Doesn’t Change</h3>
-          <p>Customers still call <strong>(405) 341-1400</strong> on your existing Cox desk phones. Automated text updates simply come from that exact same familiar number—no separate cell phone to pass around.</p>
-        </div>
-        <div class="pillar-card">
-          <div class="pillar-icon">🔒</div>
-          <h3>Customer Title Forms Stay Inside Your Office</h3>
-          <p>Personal details from Forms 701-6 &amp; 722-1 never go to the public website. They print straight to your counter printer, and tablet autofill is turned off so the next customer never sees prior info.</p>
-        </div>
-        <div class="pillar-card">
-          <div class="pillar-icon">🔁</div>
-          <h3>Automatic Annual Renewal Reminders</h3>
-          <p>Customers can opt in to get one friendly text 30 days before their tag expires next year. If anyone texts <strong>STOP</strong>, the system unsubscribes them automatically for full legal compliance.</p>
-        </div>
-      </div>
-
-      <!-- Reminders (+ Live Protocol Log in Technical View) -->
-      <div class="system-lower-grid">
-        <div class="card">
-          <div class="card-head">
-            <h3 class="ov-only">Annual Tag Renewal Reminder List</h3>
-            <h3 class="tech-only">Edge Renewal Reminders (3 Fields Only)</h3>
-            <span class="badge badge-blue" id="rem-count">0 enrolled</span>
-          </div>
-          <p class="muted-small ov-only" style="margin:0 0 8px;">Only stores phone number, renewal month, and vehicle name. Sends one reminder 30 days ahead during daytime hours—and automatically skips anyone who replied STOP.</p>
-          <p class="muted-small tech-only" style="margin:0 0 8px;">Holds mobile, month, and vehicle label on Edge only. Sent 30 days ahead (9:00–20:00), rolls +12 months until STOP.</p>
-          <div id="reminder-list" class="reminder-list"></div>
-        </div>
-
-        <div class="card tech-only">
-          <div class="card-head">
-            <h3>Live Logic, ESP-NOW &amp; Box↔Edge Event Log</h3>
-            <span class="badge" id="log-count">0 events</span>
-          </div>
-          <div id="event-log" class="event-log"></div>
-        </div>
-      </div>
-
-      <!-- Equipment Strip + Inline Inspector Card -->
-      <div class="card">
-        <div class="card-head">
-          <h3 class="ov-only">Equipment List &amp; Estimated Cost (Click Any Item for Details)</h3>
-          <h3 class="tech-only">Hardware &amp; Equipment Inventory (Click Any Device for Specs)</h3>
-          <span class="badge">11 Devices</span>
-        </div>
-
-        <div id="equip-detail-bar" class="equip-detail-bar" hidden>
-          <div class="equip-detail-main">
-            <div class="equip-detail-top">
-              <strong id="ed-name"></strong>
-              <span id="ed-cost" class="badge badge-blue"></span>
-            </div>
-            <p id="ed-role" class="equip-detail-role"></p>
-            <div id="ed-specs" class="equip-detail-specs tech-only"></div>
-          </div>
-          <div class="equip-detail-actions">
-            <button type="button" class="btn btn-xs btn-primary" id="ed-action" hidden>Action</button>
-            <button type="button" class="icon-close" id="ed-close" aria-label="Close">×</button>
-          </div>
-        </div>
-
-        <div class="equip-grid" id="equip-grid"></div>
+      <div class="ov-equip-table-wrap">
+        <table class="ov-equip-table">
+          <thead>
+            <tr>
+              <th>Equipment</th>
+              <th>What it does</th>
+              <th>Estimated cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Office computer + battery backup</strong></td>
+              <td>Runs the lobby TV, tablets, and printer. Saves an automatic backup copy every night.</td>
+              <td>~$600 (new, with warranty)</td>
+            </tr>
+            <tr>
+              <td><strong>Wall wait dial + front window sign</strong></td>
+              <td>Lets staff set the wait time in seconds and shows it at the front door.</td>
+              <td>~$80 total</td>
+            </tr>
+            <tr>
+              <td><strong>3 clerk call pads</strong></td>
+              <td>One small touch pad at each window to call the next customer.</td>
+              <td>~$120 total</td>
+            </tr>
+            <tr>
+              <td><strong>Lobby TV</strong></td>
+              <td>Shows the ticket numbers, windows, and wait time.</td>
+              <td>~$250</td>
+            </tr>
+            <tr>
+              <td><strong>1 check-in tablet + 3 form tablets</strong></td>
+              <td>Customers check in and fill out Oklahoma title forms neatly while they wait.</td>
+              <td>~$750 total</td>
+            </tr>
+            <tr>
+              <td><strong>Your current Cox phones &amp; counter printer</strong></td>
+              <td>Keep the desk phones and laser printer that you use now.</td>
+              <td>$0</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </main>
+
+  <!-- ==================================================================== -->
+  <!-- TECHNICAL VIEW (FULL ENGINEERING WORKBENCH — UNCHANGED DEPTH)        -->
+  <!-- ==================================================================== -->
+  <div class="tech-only" id="tech-root">
+    <!-- STICKY DEMO CASES + FLOW NAVIGATION -->
+    <section class="scenario-bar" aria-label="Technical demo scenarios and flow">
+      <div class="scenario-group">
+        <span class="scenario-label">Demo Cases:</span>
+        <button type="button" class="btn btn-primary btn-sm" id="sc-autoplay">▶ Auto-Play Full Flow</button>
+        <button type="button" class="btn btn-sm" id="sc-walkin">1. Kiosk + Form Tablet + Print</button>
+        <button type="button" class="btn btn-sm" id="sc-online-skip">2. Online Join + Skip → HERE</button>
+        <button type="button" class="btn btn-sm" id="sc-dial">3. Wall Dial + 60× Amber</button>
+        <button type="button" class="btn btn-sm" id="sc-reminders">4. STOP + Renewal Batch</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="sc-reset">↺ Reset</button>
+      </div>
+      <nav class="flow-jump" aria-label="Jump to section">
+        <a href="#zone-customers" class="flow-pill flow-pill-blue">1. Customers (Intake)</a>
+        <span class="flow-sep">→</span>
+        <a href="#zone-agents" class="flow-pill flow-pill-green">2. Tag Agents (Processing)</a>
+        <span class="flow-sep">→</span>
+        <a href="#zone-system" class="flow-pill flow-pill-purple">3. System Components</a>
+      </nav>
+    </section>
+
+    <main class="page-flow">
+      <!-- ZONE 1: CUSTOMERS -->
+      <section id="zone-customers" class="zone zone-customers">
+        <div class="zone-header">
+          <div class="zone-header-left">
+            <span class="zone-tag zone-tag-blue">STAGE 1 • INTAKE</span>
+            <div>
+              <h2>Customers — Kiosk / Online Intake, Form Tablets &amp; Live SMS Phones</h2>
+              <p class="zone-desc">All 4 virtual customers shown side-by-side simultaneously: Kiosk (/kiosk), Online Edge (/join), Form Tablets (/start → 701-6 &amp; 722-1), and live Edge SMS via (405) 341-1400.</p>
+            </div>
+          </div>
+          <div class="zone-header-actions">
+            <button type="button" class="btn btn-sm" id="btn-spawn-kiosk">+ Walk-In (Kiosk)</button>
+            <button type="button" class="btn btn-sm" id="btn-spawn-online">+ Online Join</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-open-live-form">Open 701-6 / 722-1 Form Modal</button>
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-caption">Live Intake Flow — Kiosk / Edge Online Join / Form Tablets / SMS Alerts (interactive)</div>
+          <div id="diagram-intake" class="diagram-wrap"></div>
+        </div>
+
+        <div id="phones-grid" class="phones-grid"></div>
+      </section>
+
+      <!-- ZONE 2: TAG AGENTS -->
+      <section id="zone-agents" class="zone zone-agents">
+        <div class="zone-header">
+          <div class="zone-header-left">
+            <span class="zone-tag zone-tag-green">STAGE 2 • PROCESSING</span>
+            <div>
+              <h2>Tag Agents — Waveshare 4" Counter Modules, Live Line &amp; CrowPanel Wall Dial</h2>
+              <p class="zone-desc">3 Waveshare 4" ESP32 station modules (NEXT / RECALL / SKIP / PAUSE), live priority line queue, Brother HL Counter Printer, Lobby /board TV, Outdoor 64×32 LED Sign, and CrowPanel 1.28" Wall Dial.</p>
+            </div>
+          </div>
+          <div class="zone-header-actions">
+            <span class="badge badge-green" id="agent-wait-pill">Public Wait: About 15 minutes (posted)</span>
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-caption">Live Counter &amp; Signage Loop — CrowPanel Dial → 3 Windows → /board TV, 64×32 LED Sign &amp; Counter Printer</div>
+          <div id="diagram-processing" class="diagram-wrap"></div>
+        </div>
+
+        <div class="sub-label">Counter Stations — Waveshare 4" ESP32 Modules (ESP-NOW → Box)</div>
+        <div id="clerk-esp-list" class="clerk-stations-grid"></div>
+
+        <div class="agents-lower-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Active Line Queue (Intake → Counter)</h3>
+              <span class="badge badge-amber" id="queue-summary-badge">0 waiting</span>
+            </div>
+            <div id="case-list" class="case-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>CrowPanel 1.28" Wall Dial &amp; Outdoor LED Sign</h3>
+              <span class="badge badge-purple">ESP-NOW • role: dial / sign</span>
+            </div>
+
+            <div class="crowpanel-wrap">
+              <div class="crowpanel-bezel" id="dial-bezel">
+                <canvas id="dial-preview-canvas" width="180" height="180"></canvas>
+              </div>
+              <div class="crowpanel-side">
+                <div class="led-sign-mini">
+                  <div class="led-line1" id="sign-line1">WAIT ABOUT</div>
+                  <div class="led-line2" id="sign-line2">15 MIN</div>
+                </div>
+                <div class="dial-meta" id="dial-meta">Public: About 15 minutes (posted) • Calc Est: 10m</div>
+                <div class="dial-btn-grid">
+                  <button type="button" class="btn btn-xs" id="dial-ccw">⟲ -5m</button>
+                  <button type="button" class="btn btn-xs btn-primary" id="dial-press">● Press</button>
+                  <button type="button" class="btn btn-xs" id="dial-cw">+5m ⟳</button>
+                </div>
+                <div class="dial-btn-row2">
+                  <button type="button" class="btn btn-xs" id="dial-hold" title="Hold 1s toggles 60x demo clock from main.cpp">Hold: 60× Clock</button>
+                  <button type="button" class="btn btn-xs" id="dial-amber" title="Jump to last 14 min to show amber LEDs">→ Amber</button>
+                  <button type="button" class="btn btn-xs" id="dial-clear" title="Clear posted wait to fall back to line estimate">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZONE 3: SYSTEM COMPONENTS -->
+      <section id="zone-system" class="zone zone-system">
+        <div class="zone-header">
+          <div class="zone-header-left">
+            <span class="zone-tag zone-tag-purple">STAGE 3 • INFRASTRUCTURE</span>
+            <div>
+              <h2>System Components — Two-Box Privacy Architecture, Renewal Scheduler &amp; Live Code</h2>
+              <p class="zone-desc">Strict two-box isolation: on-site Box (SQLite, forms, ESP-NOW gateway, Brother printer) connected via WireGuard/SSH tunnel to public Edge (wait time, SMS, 3-field renewal reminders).</p>
+            </div>
+          </div>
+          <div class="zone-header-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-send-reminders">Send Due Reminders Now</button>
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-caption">Two-Box Privacy Boundary — On-Site Box ⇄ WireGuard/Zod Link ⇄ Public Edge &amp; Cox Voice</div>
+          <div id="diagram-system" class="diagram-wrap"></div>
+        </div>
+
+        <div class="system-lower-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Edge Renewal Reminders (3 Fields Only)</h3>
+              <span class="badge badge-blue" id="rem-count">0 enrolled</span>
+            </div>
+            <p class="muted-small" style="margin:0 0 8px;">Holds mobile, month, and vehicle label on Edge only. Sent 30 days ahead (9:00–20:00), rolls +12 months until STOP.</p>
+            <div id="reminder-list" class="reminder-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Live Logic, ESP-NOW &amp; Box↔Edge Event Log</h3>
+              <span class="badge" id="log-count">0 events</span>
+            </div>
+            <div id="event-log" class="event-log"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Hardware &amp; Equipment Inventory (Click Any Device for Specs)</h3>
+            <span class="badge">11 Devices</span>
+          </div>
+
+          <div id="equip-detail-bar" class="equip-detail-bar" hidden>
+            <div class="equip-detail-main">
+              <div class="equip-detail-top">
+                <strong id="ed-name"></strong>
+                <span id="ed-cost" class="badge badge-blue"></span>
+              </div>
+              <p id="ed-role" class="equip-detail-role"></p>
+              <div id="ed-specs" class="equip-detail-specs"></div>
+            </div>
+            <div class="equip-detail-actions">
+              <button type="button" class="btn btn-xs btn-primary" id="ed-action" hidden>Action</button>
+              <button type="button" class="icon-close" id="ed-close" aria-label="Close">×</button>
+            </div>
+          </div>
+
+          <div class="equip-grid" id="equip-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <!-- MODAL: Live Initiated Client Form (Embeds the REAL 701-6 & 722-1 app) -->
   <div class="modal-backdrop" id="form-modal" hidden>
@@ -297,15 +409,15 @@
       <div class="modal-header">
         <div>
           <h2 id="fm-title">Oklahoma Vehicle Title Forms (701-6 &amp; 722-1)</h2>
-          <p class="modal-sub" id="fm-sub">Fill out once — prints neatly at the counter printer</p>
+          <p class="modal-sub" id="fm-sub">Answer each question one time. Print the finished forms at the counter.</p>
         </div>
         <div class="modal-header-actions">
           <label class="modal-rem-check" id="fm-rem-wrap">
             <input type="checkbox" id="fm-rem-optin" checked>
-            <span class="ov-only">Send me a tag renewal reminder next year</span>
+            <span class="ov-only">Send a yearly tag reminder text</span>
             <span class="tech-only">Add Renewal Reminder (3 fields → Edge)</span>
           </label>
-          <button type="button" class="btn btn-sm btn-primary" id="fm-print-btn" hidden>🖨 Print at Counter</button>
+          <button type="button" class="btn btn-sm btn-primary" id="fm-print-btn" hidden>Print at counter</button>
           <button type="button" class="icon-close" id="fm-close" aria-label="Close modal">×</button>
         </div>
       </div>
