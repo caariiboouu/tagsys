@@ -1,0 +1,17 @@
+# This file is inert. It protects nothing.
+#
+# The demonstration is a project page of GitHub Pages, thus its address is
+# caariiboouu.github.io/tags-demo/ and this file is at
+# caariiboouu.github.io/tags-demo/robots.txt. A crawler reads robots.txt only
+# at the root of the origin, which is caariiboouu.github.io/robots.txt. A
+# different repository owns that address. Therefore no crawler reads the two
+# lines below.
+#
+# The "noindex, nofollow" meta tag in index.html is the control that operates.
+# Do not remove that tag, and do not rely on this file.
+#
+# Keep this file. The address becomes correct if the page moves to a domain of
+# its own, and the file is then already correct.
+
+User-agent: *
+Disallow: /

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tag Agency Forms — Demonstration</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="banner">
+    This is a demonstration. Do not put real customer information into this
+    page.
+  </p>
+  <h1>Vehicle title forms</h1>
+  <p class="lead">
+    Answer the questions one time. The page makes both forms: the Application
+    for Certificate of Title (701-6) and the Declaration of Vehicle Purchase
+    Price (722-1).
+  </p>
+  <p class="privacy">
+    Everything occurs on your telephone. This page has no server, and it sends
+    your answers to no person.
+  </p>
+  <button type="button" id="sample">Fill in sample data</button>
+</header>
+
+<main>
+  <div id="resume" hidden></div>
+  <div id="mode-box">
+    <button type="button" id="mode">Show one question at a time</button>
+  </div>
+  <form id="questions"></form>
+  <nav id="steps" hidden>
+    <p id="progress" role="status"></p>
+    <div id="step-buttons">
+      <button type="button" id="back">Back</button>
+      <button type="button" id="next">Next</button>
+    </div>
+  </nav>
+  <p id="status" role="status"></p>
+  <button type="button" id="submit">Make my forms</button>
+  <section id="results" hidden>
+    <h2>Your forms</h2>
+    <div id="warnings"></div>
+    <ul id="downloads"></ul>
+  </section>
+</main>
+
+<script type="module" src="bundle.js"></script>
+</body>
+</html>

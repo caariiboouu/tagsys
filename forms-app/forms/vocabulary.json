@@ -1,0 +1,51 @@
+{
+  "owner.name":         { "type": "name",    "group": "owner", "sequence": 100, "is_display_name": true, "label": "Your full name" },
+  "owner.address":      { "type": "address", "group": "owner", "sequence": 110, "label": "Street address" },
+  "owner.city":         { "type": "city",    "group": "owner", "sequence": 120, "label": "City" },
+  "owner.state":        { "type": "state",   "group": "owner", "sequence": 130, "label": "State" },
+  "owner.zip":          { "type": "zip",     "group": "owner", "sequence": 140, "label": "ZIP code" },
+  "owner.phone":        { "type": "phone",   "group": "owner", "sequence": 150, "label": "Daytime phone number" },
+  "owner.email":        { "type": "email",   "group": "owner", "sequence": 160, "label": "Email address" },
+  "owner.dl_or_fein":   { "type": "text",    "group": "owner", "sequence": 170, "label": "Driver license number", "help": "If the owner is not a person, give the Federal Employer Identification Number." },
+
+  "vehicle.year":       { "type": "integer", "group": "vehicle", "sequence": 200, "label": "Model year" },
+  "vehicle.make":       { "type": "text",    "group": "vehicle", "sequence": 210, "label": "Make" },
+  "vehicle.model":      { "type": "text",    "group": "vehicle", "sequence": 220, "label": "Model" },
+  "vehicle.body_type":  { "type": "text",    "group": "vehicle", "sequence": 230, "label": "Body type" },
+  "vehicle.color":      { "type": "text",    "group": "vehicle", "sequence": 240, "label": "Color" },
+  "vehicle.vin":        { "type": "vin",     "group": "vehicle", "sequence": 250, "label": "Vehicle Identification Number", "help": "17 characters. Look at the driver-side dashboard or the door frame.", "validate": { "length": 17 } },
+  "vehicle.odometer":   { "type": "integer", "group": "vehicle", "sequence": 260, "label": "Odometer reading" },
+  "vehicle.plate_transfer": { "type": "text", "group": "vehicle", "sequence": 270, "required": false, "label": "Plate to be transferred", "help": "Leave this empty if you do not move a plate to this vehicle." },
+
+  "residency.entry_date":      { "type": "date", "group": "residency", "sequence": 900, "required": false, "label": "Date the vehicle entered Oklahoma" },
+  "residency.employment_date": { "type": "date", "group": "residency", "sequence": 910, "required": false, "label": "Date your employment in Oklahoma started" },
+
+  "title.held_by": { "type": "choice", "group": "title", "sequence": 400, "options": ["paper", "electronic"], "label": "How is the title held?" },
+
+  "vehicle.has_lien": { "type": "boolean", "group": "lien", "sequence": 500, "virtual": true, "label": "Is this vehicle subject to a lien?" },
+  "lien.name":    { "type": "name",    "group": "lien", "sequence": 510, "condition": "vehicle.has_lien == true", "label": "Lien holder name" },
+  "lien.address": { "type": "address", "group": "lien", "sequence": 520, "condition": "vehicle.has_lien == true", "label": "Lien holder street address" },
+  "lien.city":    { "type": "city",    "group": "lien", "sequence": 530, "condition": "vehicle.has_lien == true", "label": "Lien holder city" },
+  "lien.state":   { "type": "state",   "group": "lien", "sequence": 540, "condition": "vehicle.has_lien == true", "label": "Lien holder state" },
+  "lien.zip":     { "type": "zip",     "group": "lien", "sequence": 550, "condition": "vehicle.has_lien == true", "label": "Lien holder ZIP code" },
+  "lien.date":    { "type": "date",    "group": "lien", "sequence": 560, "condition": "vehicle.has_lien == true", "label": "Date of the lien" },
+  "lien.id":      { "type": "text",    "group": "lien", "sequence": 570, "condition": "vehicle.has_lien == true", "label": "Lien holder identification number" },
+
+  "damage.collision":      { "type": "boolean", "group": "damage", "sequence": 600, "label": "Has the vehicle been damaged by a collision or another occurrence?" },
+  "damage.theft":          { "type": "boolean", "group": "damage", "sequence": 610, "label": "Has the vehicle been recovered from a theft?" },
+  "damage.repair_percent": { "type": "integer", "group": "damage", "sequence": 620, "required": false, "condition": "damage.collision == true || damage.theft == true", "label": "Cost of the repair, as a percent of the fair market value at the time of the loss" },
+
+  "flood.damaged":        { "type": "boolean", "group": "flood", "sequence": 700, "label": "Has the vehicle had water damage or flood damage?" },
+  "flood.meets_criteria": { "type": "boolean", "group": "flood", "sequence": 710, "condition": "flood.damaged == true", "label": "Was the vehicle submerged to the dashboard or higher, and did an insurer pay for the loss?" },
+
+  "tires.rim_19_5_or_less":   { "type": "integer", "group": "tires", "sequence": 800, "required": false, "label": "Number of tires with a rim size of 19.5 inches or less", "help": "Include the spare tire." },
+  "tires.motorcycle":         { "type": "integer", "group": "tires", "sequence": 810, "required": false, "label": "Number of motorcycle tires" },
+  "tires.rim_over_19_5":      { "type": "integer", "group": "tires", "sequence": 820, "required": false, "label": "Number of tires with a rim size larger than 19.5 inches" },
+  "tires.irp":                { "type": "boolean", "group": "tires", "sequence": 830, "required": false, "label": "Does this motor vehicle register under the International Registration Plan?" },
+  "tires.trailer_19_5_or_less": { "type": "integer", "group": "tires", "sequence": 840, "required": false, "label": "Commercial trailer: number of tires with a rim size of 19.5 inches or less" },
+  "tires.trailer_over_19_5":  { "type": "boolean", "group": "tires", "sequence": 850, "required": false, "label": "Commercial trailer: is the rim size larger than 19.5 inches?" },
+
+  "purchase.date":        { "type": "date",     "group": "purchase", "sequence": 300, "label": "Date you purchased the vehicle" },
+  "purchase.seller_name": { "type": "name",     "group": "purchase", "sequence": 310, "label": "Name of the person who sold the vehicle to you" },
+  "purchase.price":       { "type": "currency", "group": "purchase", "sequence": 320, "label": "Total purchase price", "help": "Do not include credit for a trade-in." }
+}

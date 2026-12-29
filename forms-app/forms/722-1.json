@@ -1,0 +1,19 @@
+{
+  "id": "722-1",
+  "revision": "R01-2023",
+  "title": "Declaration of Vehicle Purchase Price",
+  "pdf": "722-1 Declaration of Vehicle Purchase Price R01-2023.pdf",
+  "requires_notary": true,
+  "print": { "copies": 1, "sides": "one-sided", "media": "Letter" },
+  "map": [
+    { "field": "Year",  "key": "vehicle.year" },
+    { "field": "Make",  "key": "vehicle.make", "transform": "upper" },
+    { "field": "VIN",   "key": "vehicle.vin",  "transform": "upper" },
+    { "field": "On",    "key": "purchase.date", "format": "M/D/YYYY" },
+    { "field": "From",  "key": "purchase.seller_name" },
+    { "field": "Price", "key": "purchase.price", "format": "currency" },
+    { "field": "Daytime Phone Number", "key": "owner.phone", "format": "phone" },
+    { "field": "Email Address", "key": "owner.email" }
+  ],
+  "ignore": []
+}

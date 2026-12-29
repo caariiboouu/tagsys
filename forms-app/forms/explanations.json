@@ -1,0 +1,11 @@
+{
+  "vehicle.vin": "You will find this on a sticker inside the driver door, or through the windscreen at the bottom of the dashboard. It has 17 characters, and it never uses the letters I, O or Q.",
+  "owner.dl_or_fein": "Give the number of your driver license, exactly as the card shows it. If the owner is a business, give the Federal Employer Identification Number of the business.",
+  "vehicle.odometer": "Give the number of miles on the odometer today, in whole miles. Do not give the tenths, and do not add a comma.",
+  "purchase.price": "Give the amount that you paid for the vehicle. Do not subtract the credit for a trade-in, and do not add the tax or the fees.",
+  "vehicle.has_lien": "Answer Yes if a bank or another lender has a claim on this vehicle, which is usual while a loan on the vehicle is open. If you answer Yes, the page asks for the name and the address of that lender.",
+  "damage.collision": "Answer Yes if this vehicle has damage from a collision, from a rollover, or from a similar occurrence. If you answer Yes, the page asks for the cost of the repair as a percent of the value of the vehicle.",
+  "flood.damaged": "Answer Yes if water was in a part of the vehicle that water must stay out of, for example the engine or the passenger compartment.",
+  "title.held_by": "Choose paper if you hold a printed title in your hand. Choose electronic if a lender or the state holds the title for you, and you have no printed copy.",
+  "tires.rim_19_5_or_less": "Count the tires on the vehicle that have a rim of 19.5 inches or less, and include the spare tire. The rim size is on the side of the tire, after the letter R."
+}

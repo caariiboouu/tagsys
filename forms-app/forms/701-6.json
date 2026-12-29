@@ -1,0 +1,65 @@
+{
+  "id": "701-6",
+  "revision": "07/2025",
+  "title": "Application for Oklahoma Certificate of Title for a Vehicle, Trailer or Manufactured Home",
+  "pdf": "701-6 Vehicle-Trailer-Manuf Home Certificate of Title.pdf",
+  "requires_notary": false,
+  "print": { "copies": 1, "sides": "one-sided", "media": "Letter" },
+  "map": [
+    { "field": "Model Year and Make", "template": "{{vehicle.year}} {{vehicle.make}}", "transform": "upper" },
+    { "field": "Body Type", "key": "vehicle.body_type", "transform": "upper" },
+    { "field": "Model", "key": "vehicle.model", "transform": "upper" },
+    { "field": "Color", "key": "vehicle.color", "transform": "upper" },
+    { "field": "Identification Number", "key": "vehicle.vin", "transform": "upper" },
+    { "field": "Plate to be Transferred", "key": "vehicle.plate_transfer", "transform": "upper" },
+
+    { "field": "Entry Date", "key": "residency.entry_date", "format": "M/D/YYYY" },
+    { "field": "Employment Date", "key": "residency.employment_date", "format": "M/D/YYYY" },
+
+    { "field": "Owner Name", "key": "owner.name" },
+    { "field": "Address", "key": "owner.address" },
+    { "field": "City", "key": "owner.city" },
+    { "field": "State", "key": "owner.state", "transform": "upper" },
+    { "field": "ZIP", "key": "owner.zip" },
+    { "field": "Phone Number", "key": "owner.phone", "format": "phone" },
+    { "field": "Email Address", "key": "owner.email" },
+    { "field": "DLFEIN", "key": "owner.dl_or_fein", "transform": "upper" },
+
+    { "field": "Title Held", "key": "title.held_by", "when": "paper", "export": "Paper" },
+    { "field": "Title Held", "key": "title.held_by", "when": "electronic", "export": "ELectronic" },
+
+    { "field": "Name", "key": "lien.name" },
+    { "field": "Address_2", "key": "lien.address" },
+    { "field": "City_2", "key": "lien.city" },
+    { "field": "State_2", "key": "lien.state", "transform": "upper" },
+    { "field": "ZIP_2", "key": "lien.zip" },
+    { "field": "Date of Lien 1", "key": "lien.date", "format": "M/D/YYYY" },
+    { "field": "Lienholder ID", "key": "lien.id", "transform": "upper" },
+
+    { "field": "2-1", "key": "damage.collision", "when": true,  "export": "Yes", "note": "Page 2. The name is misleading: 2-1 is the Yes/No pair of question (1), damage by a collision or another occurrence. It is not the first option of question 2. The position of the widgets on page 2 gives this mapping." },
+    { "field": "2-1", "key": "damage.collision", "when": false, "export": "No" },
+    { "field": "2-2", "key": "damage.theft", "when": true,  "export": "Yes", "note": "Page 2. 2-2 is the Yes/No pair of question (2), a vehicle that a person recovered from a theft. The position of the widgets on page 2 gives this mapping." },
+    { "field": "2-2", "key": "damage.theft", "when": false, "export": "No" },
+    { "field": "percent of its fair market", "key": "damage.repair_percent" },
+
+    { "field": "3-1", "key": "flood.damaged", "when": true,  "export": "Yes", "note": "Page 2. 3-1 is the Yes/No pair of question (F1), water damage or flood damage. It is not the first option of question 3. The position of the widgets on page 2 gives this mapping." },
+    { "field": "3-1", "key": "flood.damaged", "when": false, "export": "No" },
+    { "field": "3-2", "key": "flood.meets_criteria", "when": true,  "export": "Yes", "note": "Page 2. 3-2 is the Yes/No pair of question (F2), the criteria of a flood vehicle. The position of the widgets on page 2 gives this mapping." },
+    { "field": "3-2", "key": "flood.meets_criteria", "when": false, "export": "No" },
+
+    { "field": "19.5 or Less", "key": "tires.rim_19_5_or_less" },
+    { "field": "Mototcycle", "key": "tires.motorcycle" },
+    { "field": "Over 19.5", "key": "tires.rim_over_19_5" },
+    { "field": "1-1", "key": "tires.irp", "when": true, "export": "Yes", "note": "Page 2. The name is misleading: 1-1 is the check box of the International Registration Plan. It is not the first option of question 1. The position of the widget on page 2 gives this mapping." },
+    { "field": "1 - Number of Tires", "key": "tires.trailer_19_5_or_less" },
+    { "field": "1-2", "key": "tires.trailer_over_19_5", "when": true, "export": "Yes", "note": "Page 2. 1-2 is the check box of the commercial trailer, for a rim size larger than 19.5 inches. It is not the second option of question 1. The position of the widget on page 2 gives this mapping." },
+
+    { "field": "VIN", "key": "vehicle.vin", "transform": "upper" },
+    { "field": "Odometer Reading", "key": "vehicle.odometer" }
+  ],
+  "ignore": [
+    { "field": "City 3", "reason": "The inspector writes the city of the inspection by hand." },
+    { "field": "State 3", "reason": "The inspector writes the state of the inspection by hand." },
+    { "field": "MLA Number", "reason": "The licensed operator number of the inspector. The inspector writes it by hand." }
+  ]
+}
