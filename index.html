@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Broadway Tag Agency — Interactive System Demonstration</title>
+  <title>Broadway Tag Agency — Live System Demonstration</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232563eb'/><text x='16' y='21' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='14'>OK</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,73 +14,90 @@
       <div class="brand-badge">OK</div>
       <div>
         <h1>Broadway Tag Agency — Live System Demo</h1>
-        <p class="subtitle">3900 S Broadway, Ste 2E, Edmond • Existing Cox Line (405) 341-1400 + Twilio Hosted SMS</p>
+        <p class="subtitle">The Box (Dell Mini PC + LilyGO ESP-NOW Gateway + Brother Printer) ↔ The Edge (Public Wait, SMS &amp; Renewal Reminders)</p>
       </div>
     </div>
 
-    <div class="telemetry-strip" id="telemetry-strip">
-      <span class="chip chip-ok" title="Voice remains untouched on Cox Business VoiceManager">Cox Voice: Untouched</span>
-      <span class="chip chip-info" id="stat-sms">Twilio SMS: 0 ($0.00)</span>
-      <span class="chip chip-ok" id="stat-server">Mini PC: 2.4 / 16 GB • Tailscale OK</span>
-      <button type="button" class="btn btn-sm btn-ghost" id="btn-backup" title="Simulate nightly restic encrypted backup">Run Nightly Backup</button>
+    <div class="telemetry-strip">
+      <span class="chip chip-ok" title="Voice stays untouched on Cox Business VoiceManager">Cox Voice: Untouched</span>
+      <span class="chip chip-info" id="stat-sms">Edge SMS: 0 ($0.00)</span>
+      <span class="chip chip-ok" id="stat-server">Box: 16 GB • ESP-NOW 5/6 • Tailscale OK</span>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-backup">Run Nightly Backup</button>
     </div>
   </header>
 
   <section class="scenario-bar" aria-label="Demo scenarios">
     <span class="scenario-label">Demo Cases:</span>
     <button type="button" class="btn btn-primary btn-sm" id="sc-autoplay">▶ Auto-Play Full Demo</button>
-    <button type="button" class="btn btn-sm" id="sc-walkin">1. Walk-In Title + Form Tablet</button>
-    <button type="button" class="btn btn-sm" id="sc-sms-ticket">2. SMS Check-In + Clerk Ticket</button>
-    <button type="button" class="btn btn-sm" id="sc-renewal">3. Run Monthly Renewal Cron</button>
-    <button type="button" class="btn btn-sm" id="sc-stop">4. Test STOP Opt-Out</button>
+    <button type="button" class="btn btn-sm" id="sc-walkin">1. Kiosk + Form Tablet + Print</button>
+    <button type="button" class="btn btn-sm" id="sc-online-skip">2. Online Join + Skip → HERE</button>
+    <button type="button" class="btn btn-sm" id="sc-dial">3. Wall Dial + 60× Amber Demo</button>
+    <button type="button" class="btn btn-sm" id="sc-reminders">4. STOP + Send Due Reminders</button>
     <button type="button" class="btn btn-sm btn-ghost" id="sc-reset">↺ Reset</button>
   </section>
 
   <main class="workspace">
-    <!-- LEFT COLUMN: Case Flow Status Panel + Physical ESP32 Controls -->
+    <!-- LEFT COLUMN: CrowPanel 1.28" Wall Dial + Outdoor LED Sign + Waveshare 4" Clerk Stations -->
     <aside class="panel left-panel">
       <section class="card">
         <div class="card-head">
-          <h2>Active Cases &amp; Flow Status</h2>
-          <button type="button" class="btn btn-xs" id="btn-spawn-walkin">+ Walk-In</button>
+          <h2>CrowPanel 1.28" Wall Dial</h2>
+          <span class="badge badge-purple">ESP-NOW • role: dial</span>
         </div>
-        <div id="case-list" class="case-list"></div>
+
+        <div class="crowpanel-wrap">
+          <div class="crowpanel-bezel" id="dial-bezel">
+            <canvas id="dial-preview-canvas" width="180" height="180"></canvas>
+          </div>
+          <div class="crowpanel-side">
+            <div class="led-sign-mini" id="led-sign-mini">
+              <div class="led-line1" id="sign-line1">WAIT ABOUT</div>
+              <div class="led-line2" id="sign-line2">15 MIN</div>
+            </div>
+            <div class="dial-meta" id="dial-meta">Source: posted • Est: 10 min</div>
+            <div class="dial-btn-grid">
+              <button type="button" class="btn btn-xs" id="dial-ccw">⟲ -5m</button>
+              <button type="button" class="btn btn-xs btn-primary" id="dial-press">● Press</button>
+              <button type="button" class="btn btn-xs" id="dial-cw">+5m ⟳</button>
+            </div>
+            <div class="dial-btn-row2">
+              <button type="button" class="btn btn-xs" id="dial-hold" title="Hold 1s toggles 60x demo clock from firmware/crowpanel-dial-preview">Hold: 60× Clock</button>
+              <button type="button" class="btn btn-xs" id="dial-amber" title="Jump to last 14 min to show amber LEDs">→ Amber</button>
+              <button type="button" class="btn btn-xs" id="dial-clear" title="Clear posted wait to use line estimate">Clear</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h2>ESP32 Desk Hardware (Live)</h2>
-          <span class="badge badge-purple">MQTT → Mini PC</span>
+          <h2>Waveshare 4" Clerk Stations</h2>
+          <span class="badge badge-blue">ESP-NOW • role: station</span>
         </div>
-
-        <!-- ESP32 Rotary Dial -->
-        <div class="dial-box">
-          <div class="dial-oled" id="dial-oled">
-            <div class="oled-title">ESP32 DIAL</div>
-            <div class="oled-value" id="dial-target">Queue Idle</div>
-            <div class="oled-sub" id="dial-mode">Press: Rush Mode</div>
-          </div>
-          <div class="dial-controls">
-            <button type="button" class="btn btn-xs" id="dial-left" title="Rotate Left">⟲ Turn</button>
-            <button type="button" class="btn btn-xs btn-accent" id="dial-press" title="Press Rotary Dial">● Press</button>
-            <button type="button" class="btn btn-xs" id="dial-right" title="Rotate Right">Turn ⟳</button>
-          </div>
-        </div>
-
-        <!-- Clerk 1-3 ESP32 Ticket Modules -->
         <div id="clerk-esp-list" class="clerk-esp-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Active Line &amp; Tickets</h2>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-xs" id="btn-spawn-kiosk">+ Kiosk</button>
+            <button type="button" class="btn btn-xs" id="btn-spawn-online">+ Online</button>
+          </div>
+        </div>
+        <div id="case-list" class="case-list"></div>
       </section>
     </aside>
 
-    <!-- CENTER COLUMN: Isometric Three.js Agency View + Tabs (Ticket Inbox, Architecture, Logic Log) -->
+    <!-- CENTER COLUMN: Isometric Three.js Diorama + Real System Tabs -->
     <section class="center-column">
       <div class="stage-card">
         <div class="stage-toolbar">
           <div class="cam-pills">
             <button type="button" class="pill active" data-cam="overview">Isometric Overview</button>
-            <button type="button" class="pill" data-cam="hardware">Mini PC &amp; UPS</button>
-            <button type="button" class="pill" data-cam="counter">Counter &amp; ESP32s</button>
-            <button type="button" class="pill" data-cam="lobby">Lobby &amp; Tablets</button>
+            <button type="button" class="pill" data-cam="hardware">Box, Dial &amp; Printer</button>
+            <button type="button" class="pill" data-cam="counter">Windows &amp; ESP32s</button>
+            <button type="button" class="pill" data-cam="lobby">Lobby, Sign &amp; Tablets</button>
           </div>
           <div class="stage-right-tools">
             <label class="toggle-check">
@@ -103,7 +120,7 @@
             <div id="et-specs" class="equip-toast-specs"></div>
             <div class="equip-toast-actions">
               <span id="et-cost" class="badge"></span>
-              <button type="button" class="btn btn-xs btn-primary" id="et-action" hidden>Open Client Form</button>
+              <button type="button" class="btn btn-xs btn-primary" id="et-action" hidden>Action</button>
             </div>
           </div>
         </div>
@@ -112,106 +129,96 @@
       <!-- Lower Tabbed Panel -->
       <div class="card lower-tabs-card">
         <div class="tab-bar" role="tablist">
-          <button type="button" class="tab-btn active" data-tab="tickets">
-            Shared Clerk Ticket Queue <span class="tab-count" id="ticket-count">0</span>
+          <button type="button" class="tab-btn active" data-tab="reminders">
+            Edge Renewal Reminders &amp; Queue <span class="tab-count" id="rem-count">0</span>
           </button>
           <button type="button" class="tab-btn" data-tab="diagram">
-            Agency System Diagram &amp; Equipment
+            Box ↔ Edge Architecture &amp; Equipment
           </button>
           <button type="button" class="tab-btn" data-tab="logic">
-            Live Logic &amp; Twilio Webhook Log <span class="tab-count" id="log-count">0</span>
+            Live Code &amp; Protocol Log <span class="tab-count" id="log-count">0</span>
           </button>
         </div>
 
-        <!-- TAB 1: Shared Clerk Ticket Queue -->
-        <div class="tab-pane active" id="tab-tickets">
-          <div class="ticket-layout">
-            <div class="ticket-sidebar">
-              <div class="ticket-clerk-picker">
-                <label for="active-clerk-select">Acting Clerk:</label>
-                <select id="active-clerk-select">
-                  <option value="clerk_esp_1">Heather (Window 1)</option>
-                  <option value="clerk_esp_2">Jordan (Window 2)</option>
-                  <option value="clerk_esp_3">Maya (Window 3)</option>
-                </select>
-              </div>
-              <div id="ticket-list" class="ticket-list"></div>
+        <!-- TAB 1: Edge Renewal Reminders & Line Controls -->
+        <div class="tab-pane active" id="tab-reminders">
+          <div class="rem-header">
+            <div>
+              <strong>Edge-Only Renewal Reminders (Phase E)</strong>
+              <div class="muted-small">Holds 3 values only (mobile, month, label). Zero form data on Edge. Sent 30 days ahead (9:00–20:00), rolls +12 months until STOP.</div>
             </div>
-            <div class="ticket-detail" id="ticket-detail">
-              <div class="empty-state">
-                No open SMS support tickets yet. Send a question from a customer phone (or run <strong>Demo Case 2</strong>) to see it land in the shared clerk queue.
-              </div>
-            </div>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-send-reminders">Send Due Reminders Now</button>
           </div>
+          <div id="reminder-list" class="reminder-list"></div>
         </div>
 
-        <!-- TAB 2: Interactive Agency Architecture Diagram -->
+        <!-- TAB 2: Exact Box <-> Edge Architecture Diagram -->
         <div class="tab-pane" id="tab-diagram">
           <div class="arch-diagram">
             <div class="arch-col">
-              <div class="arch-heading">Customer Channels</div>
-              <button type="button" class="arch-node" data-focus-eq="cox_phone">
-                <strong>Voice Call → (405) 341-1400</strong>
-                <span>Stays 100% on Cox Business desk phones</span>
+              <div class="arch-heading">The Edge (Public + SMS)</div>
+              <button type="button" class="arch-node arch-node-blue" data-focus-eq="mini_pc">
+                <strong>Public Wait, /join, /t/:token</strong>
+                <span>Zero forms PII ever stored on Edge (test-enforced)</span>
               </button>
               <button type="button" class="arch-node arch-node-blue" data-focus-eq="mini_pc">
-                <strong>SMS / MMS → (405) 341-1400</strong>
-                <span>Twilio Hosted SMS (LOA + A2P 10DLC + Auto-STOP)</span>
+                <strong>SMS Line &amp; Renewal Reminders</strong>
+                <span>joined / 3rd / 2nd / called / missed / HERE / LEAVE / STOP</span>
               </button>
-              <button type="button" class="arch-node" data-focus-eq="kiosk_tablet">
-                <strong>Lobby Kiosk Tablet</strong>
-                <span>Walk-in check-in + auto-texts ticket &amp; form link</span>
+              <button type="button" class="arch-node" data-focus-eq="cox_phone">
+                <strong>Cox Voice (405) 341-1400</strong>
+                <span>Voice untouched on Cox; SMS hosted on same number</span>
               </button>
             </div>
 
-            <div class="arch-arrow">➜</div>
+            <div class="arch-arrow" title="WireGuard / SSH Tunnel (Closed Zod Schema)">⇄</div>
 
             <div class="arch-col">
-              <div class="arch-heading">On-Site Server (Dell Micro)</div>
+              <div class="arch-heading">The Box (On-Site Dell Micro)</div>
               <button type="button" class="arch-node arch-node-dark" data-focus-eq="mini_pc">
-                <strong>Mini PC Server (16 GB) + UPS</strong>
-                <span>Queue Engine • Minimal Renewal DB • Monthly Cron • Nightly B2 Backup • Tailscale</span>
+                <strong>Mini PC + UPS + LilyGO T5 Gateway</strong>
+                <span>SQLite authority • ESP-NOW (LMK/PMK + HMAC-SHA256) • Tailscale • Nightly B2</span>
               </button>
-              <button type="button" class="arch-node arch-node-green" data-focus-eq="form_tablet_1">
-                <strong>Client Forms (701-6 &amp; 722-1)</strong>
-                <span>Zero-server PDF generation on customer phones &amp; 3 lobby tablets</span>
+              <button type="button" class="arch-node arch-node-green" data-focus-eq="counter_printer">
+                <strong>Forms Server + Brother Printer</strong>
+                <span>701-6 &amp; 722-1 printed at counter • Keeps SHA-256 only</span>
               </button>
             </div>
 
-            <div class="arch-arrow">➜</div>
+            <div class="arch-arrow" title="ESP-NOW + Local LAN">➜</div>
 
             <div class="arch-col">
-              <div class="arch-heading">Lobby &amp; Clerk Hardware</div>
-              <button type="button" class="arch-node arch-node-purple" data-focus-eq="display_tv">
-                <strong>Lobby Display TV</strong>
-                <span>Live NOW SERVING + wait time + SMS keywords</span>
-              </button>
+              <div class="arch-heading">Agency Hardware</div>
               <button type="button" class="arch-node arch-node-pink" data-focus-eq="esp32_dial">
-                <strong>ESP32 Rotary Dial</strong>
-                <span>Manager queue selector &amp; Rush Mode toggle</span>
+                <strong>CrowPanel 1.28" Wall Dial + LED Sign</strong>
+                <span>0–180m in 5m steps • 2h Green → 15m Amber → Estimate</span>
+              </button>
+              <button type="button" class="arch-node arch-node-purple" data-focus-eq="display_tv">
+                <strong>Lobby TV (/board) + Kiosk + 3× Form Tablets</strong>
+                <span>6-char ticket code links /kiosk → /start → printer</span>
               </button>
               <button type="button" class="arch-node" data-focus-eq="clerk_esp_1">
-                <strong>3× Clerk ESP32 Modules</strong>
-                <span>Physical NEXT / RECALL / DONE buttons beside each PC</span>
+                <strong>3× Waveshare 4" Clerk Modules</strong>
+                <span>NEXT / RECALL / SKIP (missed SMS) / PAUSE</span>
               </button>
             </div>
           </div>
           <div class="equip-grid" id="equip-grid"></div>
         </div>
 
-        <!-- TAB 3: Live Engine Logic & Twilio Webhook Log -->
+        <!-- TAB 3: Live Code & Protocol Log -->
         <div class="tab-pane" id="tab-logic">
           <div id="event-log" class="event-log"></div>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: Customer Smartphone Simulator -->
+    <!-- RIGHT COLUMN: Customer Smartphone Simulator (/dev/phone) -->
     <aside class="panel right-panel">
       <div class="card phone-panel-card">
         <div class="card-head">
           <h2>Customer Phone (Live SMS)</h2>
-          <span class="badge badge-blue" id="phone-renewal-badge">Renewal: Feb</span>
+          <button type="button" class="btn btn-xs" id="btn-online-join">Join Line Online</button>
         </div>
 
         <div id="customer-tabs" class="customer-tabs"></div>
@@ -226,25 +233,23 @@
             <div class="phone-avatar">BT</div>
             <div>
               <div class="phone-contact">Broadway Tag Agency</div>
-              <div class="phone-number">(405) 341-1400 • Verified Business</div>
+              <div class="phone-number">(405) 341-1400 • Edge SMS</div>
             </div>
           </div>
 
           <div class="phone-meta-bar" id="phone-meta-bar"></div>
-
           <div class="phone-messages" id="phone-messages"></div>
 
           <div class="phone-quick-replies">
-            <button type="button" class="qchip" data-quick="CHECKIN">CHECKIN</button>
-            <button type="button" class="qchip" data-quick="FORMS">FORMS</button>
-            <button type="button" class="qchip" data-quick="RENEW">RENEW</button>
-            <button type="button" class="qchip" data-quick="Does my spouse need to come for a title transfer?">Ask Title Q</button>
+            <button type="button" class="qchip qchip-ok" data-quick="HERE">HERE</button>
+            <button type="button" class="qchip" data-quick="LEAVE">LEAVE</button>
+            <button type="button" class="qchip" data-quick="HELP">HELP</button>
             <button type="button" class="qchip qchip-danger" data-quick="STOP">STOP</button>
-            <button type="button" class="qchip qchip-ok" data-quick="START">START</button>
+            <button type="button" class="qchip" id="btn-clear-stop" hidden>Demo: Un-STOP</button>
           </div>
 
           <form class="phone-composer" id="phone-composer">
-            <input type="text" id="phone-input" placeholder="Text (405) 341-1400 as customer..." autocomplete="off">
+            <input type="text" id="phone-input" placeholder="Reply HERE, LEAVE, HELP, or STOP..." autocomplete="off">
             <button type="submit" class="btn btn-primary btn-xs">Send</button>
           </form>
         </div>
@@ -252,17 +257,20 @@
     </aside>
   </main>
 
-  <!-- MODAL: Live Initiated Client Form (Embeds the REAL 701-6 & 722-1 app from ../index.html) -->
+  <!-- MODAL: Live Initiated Client Form (Embeds the REAL 701-6 & 722-1 app from ./forms-app/index.html) -->
   <div class="modal-backdrop" id="form-modal" hidden>
-    <div class="modal-dialog modal-xl" role="dialog" aria-modal="true" aria-labelledby="fm-title">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-title">
       <div class="modal-header">
         <div>
-          <h2 id="fm-title">Initiated Client Form — Oklahoma 701-6 &amp; 722-1</h2>
-          <p class="modal-sub" id="fm-sub">Running live client-side form generator (zero PII sent to server)</p>
+          <h2 id="fm-title">Initiated Client Forms — Oklahoma 701-6 &amp; 722-1</h2>
+          <p class="modal-sub" id="fm-sub">Running live Oklahoma form generator on Form Tablet (/start)</p>
         </div>
         <div class="modal-header-actions">
-          <span class="chip chip-ok">Zero-Server Client PDF</span>
-          <button type="button" class="btn btn-sm btn-primary" id="fm-complete-btn" hidden>✓ Mark Forms Done (Ready for Window)</button>
+          <label class="modal-rem-check" id="fm-rem-wrap">
+            <input type="checkbox" id="fm-rem-optin" checked>
+            <span>Add Renewal Reminder (3 fields → Edge)</span>
+          </label>
+          <button type="button" class="btn btn-sm btn-primary" id="fm-print-btn" hidden>🖨 Print to Counter Printer</button>
           <button type="button" class="icon-close" id="fm-close" aria-label="Close modal">×</button>
         </div>
       </div>
