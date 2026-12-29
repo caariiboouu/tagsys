@@ -1,8 +1,10 @@
 /**
  * Broadway Tag Agency — Live Demonstration Controller
- * Wired to the real ../tags-src protocols (CrowPanel 1.28" Wall Dial,
- * Outdoor LED Sign, Waveshare 4" ESP32 Stations, LilyGO ESP-NOW Gateway,
- * Box <-> Edge SMS & Renewal Reminders, and Brother Counter Printer).
+ *
+ * Natural operational flow with clear separation of:
+ *   1. CUSTOMERS (Intake + 4 simultaneous live customer smartphones)
+ *   2. TAG AGENTS (3 Waveshare 4" Counter Stations + Active Line + CrowPanel 1.28" Wall Dial)
+ *   3. SYSTEM COMPONENTS (Box <-> Edge Architecture + Edge Renewal Reminders + Live Logic Log)
  */
 
 import {
@@ -17,7 +19,6 @@ import { AgencyScene3D } from "./scene3d.js";
 const engine = new AgencyEngine();
 const $ = (id) => document.getElementById(id);
 
-let selectedCustomerId = "cust_sarah";
 let activeModalTicketId = null;
 let autoPlayTimers = [];
 
@@ -28,8 +29,12 @@ const scene3d = new AgencyScene3D(
   {
     onSelectEquipment: (eqId) => showEquipmentToast(eqId),
     onSelectCustomer: (custId) => {
-      selectedCustomerId = custId;
-      renderAll();
+      const card = document.querySelector(`.phone-unit[data-customer-id="${custId}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        card.classList.add("flash-highlight");
+        setTimeout(() => card.classList.remove("flash-highlight"), 900);
+      }
     },
   }
 );
@@ -37,7 +42,7 @@ const scene3d = new AgencyScene3D(
 function clearAutoPlay() {
   autoPlayTimers.forEach((t) => clearTimeout(t));
   autoPlayTimers = [];
-  $("sc-autoplay").textContent = "▶ Auto-Play Full Demo";
+  $("sc-autoplay").textContent = "▶ Auto-Play Full Flow";
 }
 
 function scheduleStep(delayMs, fn) {
@@ -50,6 +55,10 @@ function escapeHtml(str) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function hexColorCss(num) {
+  return `#${Number(num).toString(16).padStart(6, "0")}`;
 }
 
 function pickIdleCustomer() {
@@ -101,9 +110,9 @@ function showEquipmentToast(eqId) {
     actionBtn.textContent = "Open 701-6 / 722-1 on Tablet";
     actionBtn.onclick = () => {
       const tk = engine.tickets.find((t) => t.assignedTablet === eqId && t.forms === "in progress")
-        || engine.tickets.find((t) => t.customerId === selectedCustomerId);
+        || engine.tickets.find((t) => t.needsForms);
       openFormModal({
-        customerId: tk ? tk.customerId : selectedCustomerId,
+        customerId: tk ? tk.customerId : "cust_sarah",
         ticketId: tk ? tk.id : null,
         source: eq.shortName,
       });
@@ -113,7 +122,6 @@ function showEquipmentToast(eqId) {
     actionBtn.textContent = "Simulate Kiosk Check-In";
     actionBtn.onclick = () => {
       const c = pickIdleCustomer();
-      selectedCustomerId = c.id;
       engine.createTicket(c.id, { source: "kiosk" });
     };
   } else if (eqId === "esp32_dial") {
@@ -138,7 +146,7 @@ function showEquipmentToast(eqId) {
   $("equip-toast").hidden = false;
 }
 
-/** Draws the exact CrowPanel 1.28" 240×240 round dial canvas in the left panel */
+/** Draws the exact CrowPanel 1.28" 240x240 round dial canvas */
 function renderCrowPanelDial() {
   const canvas = $("dial-preview-canvas");
   const ctx = canvas.getContext("2d");
@@ -152,8 +160,7 @@ function renderCrowPanelDial() {
   const shown = pending ? d.pendingMinutes : d.postedMinutes;
   const accent = pending ? "#40a0ff" : state === "fresh" ? "#00dc50" : "#ffb000";
 
-  const bezel = $("dial-bezel");
-  bezel.className = `crowpanel-bezel ${pending ? "led-blue" : state === "fresh" ? "led-green" : "led-amber"}`;
+  $("dial-bezel").className = `crowpanel-bezel ${pending ? "led-blue" : state === "fresh" ? "led-green" : "led-amber"}`;
 
   ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, w, w);
@@ -209,12 +216,12 @@ function renderCrowPanelDial() {
     ctx.fillText("Clock 60x", cx, 156);
   }
 
-  // Outdoor 64x32 LED sign mini preview + metadata
   const pub = engine.getPublicWait();
   const [l1, l2] = signLines(pub);
   $("sign-line1").textContent = l1;
   $("sign-line2").textContent = l2 || "—";
   $("dial-meta").textContent = `Public: ${pub ? `${pub.text} (${pub.source})` : "Closed"} • Calc Est: ${engine.getCalculatedEstimateMinutes()}m`;
+  $("agent-wait-pill").textContent = `Public Wait: ${pub ? `${pub.text} (${pub.source})` : "Closed"}`;
   $("dial-hold").textContent = d.speed === 60 ? "Clock: 60× ON" : "Hold: 60× Clock";
 }
 
@@ -225,6 +232,168 @@ function renderTelemetry() {
   $("stat-server").textContent = `Box: 16 GB • ESP-NOW 5/6 • Tailscale OK • Backup: ${engine.backupState.lastRun}`;
 }
 
+/** ZONE 1: Render ALL 4 Customer Smartphones side-by-side simultaneously (no toggling!) */
+function renderAllCustomerPhones() {
+  const grid = $("phones-grid");
+  grid.innerHTML = "";
+
+  for (const cust of engine.getCustomerList()) {
+    const openTk = [...engine.tickets].reverse().find((t) => t.customerId === cust.id);
+    const activeTk = openTk && !["done", "left"].includes(openTk.state) ? openTk : null;
+    const stopped = engine.isStopped(cust.mobile);
+
+    let stateBadge = `<span class="badge">Not in line</span>`;
+    if (stopped) {
+      stateBadge = `<span class="badge badge-red">STOPPED</span>`;
+    } else if (activeTk) {
+      const pos = engine.getTicketPosition(activeTk.id);
+      if (activeTk.state === "booked") stateBadge = `<span class="badge badge-blue">#${activeTk.number} Booked</span>`;
+      else if (activeTk.state === "waiting") stateBadge = `<span class="badge badge-amber">#${activeTk.number} Wait #${pos}</span>`;
+      else if (activeTk.state === "called") stateBadge = `<span class="badge badge-green">#${activeTk.number} → ${activeTk.stationName}</span>`;
+      else if (activeTk.state === "missed") stateBadge = `<span class="badge badge-red">#${activeTk.number} Missed</span>`;
+    } else if (openTk?.state === "done") {
+      stateBadge = `<span class="badge badge-green">#${openTk.number} Done</span>`;
+    } else if (openTk?.state === "left") {
+      stateBadge = `<span class="badge">Left Line</span>`;
+    }
+
+    const unit = document.createElement("div");
+    unit.className = "phone-unit";
+    unit.dataset.customerId = cust.id;
+
+    const frameExtra = stopped
+      ? "phone-stopped"
+      : activeTk?.state === "called"
+        ? "phone-called"
+        : "";
+
+    unit.innerHTML = `
+      <div class="phone-unit-head">
+        <div class="phone-unit-who">
+          <span class="cust-dot" style="background:${hexColorCss(cust.color)}"></span>
+          <div style="min-width:0;">
+            <strong>${cust.firstName} ${cust.lastName}</strong>
+            <div class="phone-unit-veh">${cust.vehicle} • ${cust.phoneDisplay}</div>
+          </div>
+        </div>
+        ${stateBadge}
+      </div>
+
+      <div class="phone-intake-bar"></div>
+
+      <div class="phone-frame ${frameExtra}">
+        <div class="phone-notch">
+          <span>5G</span>
+          <span class="phone-speaker"></span>
+          <span>94%</span>
+        </div>
+        <div class="phone-header">
+          <div class="phone-header-left">
+            <div class="phone-avatar">BT</div>
+            <div>
+              <div class="phone-contact">Broadway Tag Agency</div>
+              <div class="phone-number">(405) 341-1400 • Edge SMS</div>
+            </div>
+          </div>
+          <span class="badge">${activeTk ? activeTk.code : "SMS"}</span>
+        </div>
+        <div class="phone-messages"></div>
+        <div class="phone-quick-replies">
+          <button type="button" class="qchip qchip-ok" data-q="HERE">HERE</button>
+          <button type="button" class="qchip" data-q="LEAVE">LEAVE</button>
+          <button type="button" class="qchip" data-q="HELP">HELP</button>
+          <button type="button" class="qchip qchip-danger" data-q="STOP">STOP</button>
+          ${stopped ? `<button type="button" class="qchip" data-unstop="1">Un-STOP</button>` : ""}
+        </div>
+        <form class="phone-composer">
+          <input type="text" placeholder="Reply as ${cust.firstName}..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-xs">Send</button>
+        </form>
+      </div>
+    `;
+
+    // Intake action buttons per customer
+    const intakeBar = unit.querySelector(".phone-intake-bar");
+    if (!activeTk) {
+      const bKiosk = document.createElement("button");
+      bKiosk.type = "button"; bKiosk.className = "btn btn-xs"; bKiosk.textContent = "Walk-In (Kiosk)";
+      bKiosk.onclick = () => engine.createTicket(cust.id, { source: "kiosk" });
+      const bOnline = document.createElement("button");
+      bOnline.type = "button"; bOnline.className = "btn btn-xs"; bOnline.textContent = "Join Online";
+      bOnline.onclick = () => engine.createTicket(cust.id, { source: "online" });
+      intakeBar.append(bKiosk, bOnline);
+    } else {
+      if (activeTk.needsForms && activeTk.forms === "none") {
+        const bTab = document.createElement("button");
+        bTab.type = "button"; bTab.className = "btn btn-xs btn-primary"; bTab.textContent = "Use Form Tablet";
+        bTab.onclick = () => engine.startFormOnTablet(activeTk.id);
+        intakeBar.appendChild(bTab);
+      }
+      if (activeTk.needsForms) {
+        const bForm = document.createElement("button");
+        bForm.type = "button"; bForm.className = "btn btn-xs"; bForm.textContent = "Open 701-6 ↗";
+        bForm.onclick = () => openFormModal({
+          customerId: cust.id, ticketId: activeTk.id,
+          source: activeTk.assignedTablet ? EQUIPMENT_CATALOG[activeTk.assignedTablet].shortName : "Form Tablet (/start)",
+        });
+        intakeBar.appendChild(bForm);
+      }
+      if (activeTk.needsForms && activeTk.forms !== "printed") {
+        const bPrint = document.createElement("button");
+        bPrint.type = "button"; bPrint.className = "btn btn-xs"; bPrint.textContent = "🖨 Print";
+        bPrint.onclick = () => engine.printFormsForTicket(activeTk.id, engine.currentNextMonthYm());
+        intakeBar.appendChild(bPrint);
+      }
+    }
+
+    // SMS Messages
+    const msgBox = unit.querySelector(".phone-messages");
+    if (cust.messages.length === 0) {
+      msgBox.innerHTML = `<div class="empty-state">Waiting for intake or renewal reminder SMS…</div>`;
+    } else {
+      for (const m of cust.messages) {
+        const b = document.createElement("div");
+        b.className = `sms-bubble ${m.direction === "outbound" ? "sms-outbound" : "sms-inbound"}`;
+        b.innerHTML = `
+          <div>${escapeHtml(m.body)}</div>
+          <div class="sms-meta"><span>${m.kind}</span><span>${m.ts} • ${m.segments}s</span></div>
+        `;
+        if (m.attachesForm) {
+          const cta = document.createElement("button");
+          cta.type = "button"; cta.className = "sms-form-cta";
+          cta.textContent = "📄 Open Oklahoma 701-6 & 722-1";
+          cta.onclick = () => openFormModal({
+            customerId: cust.id, ticketId: activeTk ? activeTk.id : null,
+            source: `${cust.shortName} Phone SMS`,
+          });
+          b.appendChild(cta);
+        }
+        msgBox.appendChild(b);
+      }
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    // Quick replies & composer per phone
+    unit.querySelectorAll(".qchip[data-q]").forEach((chip) => {
+      chip.onclick = () => engine.receiveCustomerSms(cust.id, chip.dataset.q);
+    });
+    const unstopBtn = unit.querySelector(".qchip[data-unstop]");
+    if (unstopBtn) unstopBtn.onclick = () => engine.clearStopForDemo(cust.id);
+
+    const form = unit.querySelector(".phone-composer");
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const inp = form.querySelector("input");
+      if (!inp.value.trim()) return;
+      engine.receiveCustomerSms(cust.id, inp.value);
+      inp.value = "";
+    };
+
+    grid.appendChild(unit);
+  }
+}
+
+/** ZONE 2: Clerk Waveshare 4" Stations + Active Intake-to-Counter Queue */
 function renderClerkStations() {
   const wrap = $("clerk-esp-list");
   const waitingCount = engine.getWaitingTickets().length;
@@ -238,14 +407,14 @@ function renderClerkStations() {
     const badge = st.paused
       ? `<span class="badge badge-amber">Paused</span>`
       : cur
-        ? `<span class="badge badge-green">Called #${cur.number}</span>`
+        ? `<span class="badge badge-green">Serving #${cur.number}</span>`
         : `<span class="badge badge-blue">Ready</span>`;
 
     const oledText = cur
-      ? `#${cur.number} ${cur.shortName} (${cur.vehicles}v)<br>${cur.serviceId} • forms: ${cur.forms}`
+      ? `#${cur.number} ${cur.shortName} (${cur.vehicles}v) • Code ${cur.code}<br>${cur.serviceId} • forms: ${cur.forms}`
       : st.paused
-        ? `STATION PAUSED • ${waitingCount} WAITING`
-        : `IDLE • ${waitingCount} WAITING IN LINE`;
+        ? `STATION PAUSED<br>${waitingCount} waiting in line`
+        : `READY FOR NEXT CUSTOMER<br>${waitingCount} waiting in line`;
 
     card.innerHTML = `
       <div class="clerk-esp-top">
@@ -269,10 +438,14 @@ function renderClerkStations() {
   }
 }
 
-function renderTicketsList() {
+function renderTicketsQueue() {
+  const line = engine.getLineTickets();
+  const called = engine.tickets.filter((t) => t.state === "called");
+  $("queue-summary-badge").textContent = `${line.length} in line • ${called.length} at window`;
+
   const list = $("case-list");
   if (engine.tickets.length === 0) {
-    list.innerHTML = `<div class="empty-state">No tickets yet. Click <strong>+ Kiosk</strong>, <strong>+ Online</strong>, or a Demo Case above.</div>`;
+    list.innerHTML = `<div class="empty-state">Queue is empty. Check in a customer in Stage 1 above.</div>`;
     return;
   }
 
@@ -283,7 +456,7 @@ function renderTicketsList() {
     const badgeMap = {
       booked: ["Booked (Online)", "badge-blue"],
       waiting: [t.priority > 0 ? `#${pos} Waiting (Priority!)` : `#${pos} Waiting`, "badge-amber"],
-      called: [`Called → ${t.stationName}`, "badge-green"],
+      called: [`At ${t.stationName}`, "badge-green"],
       missed: ["Missed (Reply HERE)", "badge-red"],
       done: ["Done", "badge-green"],
       left: ["Left Line", ""],
@@ -297,52 +470,43 @@ function renderTicketsList() {
         <span class="case-code">#${t.number} • ${t.shortName} <small style="color:#64748b;font-weight:600;">(${t.code})</small></span>
         <span class="badge ${bClass}">${bText}</span>
       </div>
-      <div class="case-meta">${t.serviceName} • ${t.source} • forms: <strong>${t.forms}</strong></div>
+      <div class="case-meta">${t.serviceName} • Intake: ${t.source} • Forms: <strong>${t.forms}</strong></div>
       <div class="case-actions"></div>
     `;
 
     const actions = item.querySelector(".case-actions");
-    const bPhone = document.createElement("button");
-    bPhone.type = "button"; bPhone.className = "btn btn-xs"; bPhone.textContent = "Phone";
-    bPhone.onclick = () => { selectedCustomerId = t.customerId; renderAll(); };
-    actions.appendChild(bPhone);
-
+    if (t.state === "waiting") {
+      const openSt = engine.stations.find((s) => !s.paused && !s.activeTicketId) || engine.stations[0];
+      const bCall = document.createElement("button");
+      bCall.type = "button"; bCall.className = "btn btn-xs btn-primary";
+      bCall.textContent = `Call → ${openSt.name}`;
+      bCall.onclick = () => engine.stationAction(openSt.id, "CALL", t.id);
+      actions.appendChild(bCall);
+    }
+    if (t.state === "called" && t.stationId) {
+      const bDone = document.createElement("button");
+      bDone.type = "button"; bDone.className = "btn btn-xs btn-primary"; bDone.textContent = "✓ Complete Visit";
+      bDone.onclick = () => engine.stationAction(t.stationId, "DONE");
+      actions.appendChild(bDone);
+    }
     if (t.needsForms && ["booked", "waiting", "called"].includes(t.state)) {
-      if (t.forms === "none") {
-        const bStart = document.createElement("button");
-        bStart.type = "button"; bStart.className = "btn btn-xs btn-primary"; bStart.textContent = "Start Form Tablet";
-        bStart.onclick = () => engine.startFormOnTablet(t.id);
-        actions.appendChild(bStart);
-      }
       const bOpen = document.createElement("button");
-      bOpen.type = "button"; bOpen.className = "btn btn-xs"; bOpen.textContent = "Open 701-6 ↗";
+      bOpen.type = "button"; bOpen.className = "btn btn-xs"; bOpen.textContent = "Inspect Form 701-6 ↗";
       bOpen.onclick = () => openFormModal({
         customerId: t.customerId, ticketId: t.id,
         source: t.assignedTablet ? EQUIPMENT_CATALOG[t.assignedTablet].shortName : "Form Tablet (/start)",
       });
       actions.appendChild(bOpen);
-      if (t.forms !== "printed") {
-        const bPrint = document.createElement("button");
-        bPrint.type = "button"; bPrint.className = "btn btn-xs"; bPrint.textContent = "🖨 Print";
-        bPrint.onclick = () => engine.printFormsForTicket(t.id, engine.currentNextMonthYm());
-        actions.appendChild(bPrint);
-      }
-    }
-
-    if (t.state === "called" && t.stationId) {
-      const bDone = document.createElement("button");
-      bDone.type = "button"; bDone.className = "btn btn-xs btn-primary"; bDone.textContent = "✓ Done";
-      bDone.onclick = () => engine.stationAction(t.stationId, "DONE");
-      actions.appendChild(bDone);
     }
 
     list.appendChild(item);
   }
 }
 
-function renderRemindersTab() {
+/** ZONE 3: Edge Reminders + Live Logic Log + Equipment Strip */
+function renderReminders() {
   const activeCount = engine.reminders.filter((r) => !r.stoppedAt && !engine.isStopped(r.mobile)).length;
-  $("rem-count").textContent = String(activeCount);
+  $("rem-count").textContent = `${activeCount} active`;
   const wrap = $("reminder-list");
   if (engine.reminders.length === 0) {
     wrap.innerHTML = `<div class="empty-state">No renewal reminders on Edge yet.</div>`;
@@ -358,86 +522,16 @@ function renderRemindersTab() {
           <span class="badge ${stopped ? "badge-red" : "badge-green"}">${stopped ? "STOPPED" : engine.formatMonthName(r.month)}</span>
         </div>
         <div class="muted-small">${cust ? cust.shortName : ""} • ${r.mobile}</div>
-        <div class="muted-small">${r.lastSentAt ? `Last sent: ${r.lastSentAt} (rolled +12m)` : "Pending due batch"}</div>
+        <div class="muted-small">${r.lastSentAt ? `Sent ${r.lastSentAt} (rolled +12m)` : "Due in next batch"}</div>
       </div>`;
   }).join("");
 }
 
-function renderCustomerTabs() {
-  const wrap = $("customer-tabs");
-  wrap.innerHTML = "";
-  for (const cust of engine.getCustomerList()) {
-    const stopped = engine.isStopped(cust.mobile);
-    const openTk = [...engine.tickets].reverse().find((t) => t.customerId === cust.id);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `cust-tab ${cust.id === selectedCustomerId ? "active" : ""}`;
-    const sub = stopped
-      ? "STOPPED (All SMS off)"
-      : openTk
-        ? `#${openTk.number} ${openTk.state} • ${cust.messages.length} SMS`
-        : `${cust.messages.length} SMS`;
-    btn.innerHTML = `<strong>${cust.firstName} ${cust.lastName}</strong><span>${sub}</span>`;
-    btn.onclick = () => {
-      selectedCustomerId = cust.id;
-      renderCustomerTabs();
-      renderCustomerPhone();
-    };
-    wrap.appendChild(btn);
-  }
-}
-
-function renderCustomerPhone() {
-  const cust = engine.getCustomer(selectedCustomerId);
-  if (!cust) return;
-  const openTk = [...engine.tickets].reverse().find((t) => t.customerId === cust.id && !["done", "left"].includes(t.state));
-  const stopped = engine.isStopped(cust.mobile);
-
-  $("btn-clear-stop").hidden = !stopped;
-  $("phone-meta-bar").innerHTML = `
-    <span><strong>${cust.shortName}</strong> • ${cust.vehicle}</span>
-    <span>${openTk ? `#${openTk.number} (${openTk.code})` : cust.phoneDisplay}</span>
-  `;
-
-  const box = $("phone-messages");
-  if (cust.messages.length === 0) {
-    box.innerHTML = `<div class="empty-state">No SMS messages yet for ${cust.firstName}. Click <strong>Join Line Online</strong> above or run a Demo Case.</div>`;
-    return;
-  }
-
-  box.innerHTML = "";
-  for (const m of cust.messages) {
-    const b = document.createElement("div");
-    b.className = `sms-bubble ${m.direction === "outbound" ? "sms-outbound" : "sms-inbound"}`;
-    b.innerHTML = `
-      <div>${escapeHtml(m.body)}</div>
-      <div class="sms-meta">
-        <span>${m.kind}</span>
-        <span>${m.ts} • ${m.segments} seg</span>
-      </div>
-    `;
-    if (m.attachesForm) {
-      const cta = document.createElement("button");
-      cta.type = "button";
-      cta.className = "sms-form-cta";
-      cta.textContent = "📄 Open Oklahoma Forms 701-6 & 722-1";
-      cta.onclick = () => openFormModal({
-        customerId: cust.id,
-        ticketId: openTk ? openTk.id : null,
-        source: "Customer Phone /start",
-      });
-      b.appendChild(cta);
-    }
-    box.appendChild(b);
-  }
-  box.scrollTop = box.scrollHeight;
-}
-
 function renderEventLog() {
-  $("log-count").textContent = String(engine.events.length);
+  $("log-count").textContent = `${engine.events.length} events`;
   const wrap = $("event-log");
   if (engine.events.length === 0) {
-    wrap.innerHTML = `<div class="empty-state">Live ESP-NOW frames, Box↔Edge messages, CrowPanel dial turns, and SMS rules stream here.</div>`;
+    wrap.innerHTML = `<div class="empty-state">Live ESP-NOW frames, Box↔Edge messages, dial turns, and SMS rules stream here.</div>`;
     return;
   }
   wrap.innerHTML = engine.events.slice(0, 40).map((ev) => `
@@ -459,19 +553,21 @@ function renderEquipmentGrid() {
     card.type = "button";
     card.className = "equip-mini";
     card.innerHTML = `<strong>${eq.shortName}</strong><span>${eq.category} • ${eq.cost}</span>`;
-    card.onclick = () => scene3d.selectEquipment(eq.id);
+    card.onclick = () => {
+      scene3d.selectEquipment(eq.id);
+      $("zone-3d").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     grid.appendChild(card);
   }
 }
 
 function renderAll() {
   renderTelemetry();
-  renderCrowPanelDial();
+  renderAllCustomerPhones();
   renderClerkStations();
-  renderTicketsList();
-  renderRemindersTab();
-  renderCustomerTabs();
-  renderCustomerPhone();
+  renderTicketsQueue();
+  renderCrowPanelDial();
+  renderReminders();
   renderEventLog();
   renderEquipmentGrid();
 }
@@ -484,7 +580,7 @@ engine.subscribe((type) => {
   renderAll();
 });
 
-// CrowPanel 1.28" Wall Dial Controls
+// CrowPanel Wall Dial Controls
 $("dial-ccw").onclick = () => engine.turnWallDial(-1);
 $("dial-cw").onclick = () => engine.turnWallDial(1);
 $("dial-press").onclick = () => engine.pressWallDial();
@@ -492,27 +588,15 @@ $("dial-hold").onclick = () => engine.holdWallDial60x();
 $("dial-amber").onclick = () => engine.fastForwardDialToEnding();
 $("dial-clear").onclick = () => engine.clearPostedWait();
 
-// Spawn buttons & Backup
+// Intake & System Triggers
 $("btn-backup").onclick = () => engine.runNightlyBackup();
-$("btn-spawn-kiosk").onclick = () => {
-  const c = pickIdleCustomer();
-  selectedCustomerId = c.id;
-  engine.createTicket(c.id, { source: "kiosk" });
-};
-$("btn-spawn-online").onclick = () => {
-  const c = pickIdleCustomer();
-  selectedCustomerId = c.id;
-  engine.createTicket(c.id, { source: "online" });
-};
-$("btn-online-join").onclick = () => {
-  engine.createTicket(selectedCustomerId, { source: "online" });
-};
+$("btn-spawn-kiosk").onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "kiosk" });
+$("btn-spawn-online").onclick = () => engine.createTicket(pickIdleCustomer().id, { source: "online" });
 $("btn-send-reminders").onclick = () => engine.sendDueRemindersNow();
 
 // Demo Scenarios
 $("sc-walkin").onclick = () => {
   clearAutoPlay();
-  selectedCustomerId = "cust_sarah";
   const tk = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
   scheduleStep(1100, () => engine.startFormOnTablet(tk.id, "form_tablet_1"));
   scheduleStep(2800, () => engine.printFormsForTicket(tk.id, engine.currentNextMonthYm()));
@@ -521,7 +605,6 @@ $("sc-walkin").onclick = () => {
 
 $("sc-online-skip").onclick = () => {
   clearAutoPlay();
-  selectedCustomerId = "cust_elena";
   const tk = engine.createTicket("cust_elena", { source: "online", serviceId: "title" });
   scheduleStep(1200, () => engine.receiveCustomerSms("cust_elena", "HERE"));
   scheduleStep(2600, () => engine.stationAction("clerk_esp_3", "NEXT", tk.id));
@@ -536,19 +619,13 @@ $("sc-dial").onclick = () => {
   scheduleStep(700, () => engine.turnWallDial(1));
   scheduleStep(1500, () => engine.pressWallDial());
   scheduleStep(2700, () => engine.fastForwardDialToEnding());
-  scheduleStep(3800, () => {
-    if (engine.dial.speed === 1) engine.holdWallDial60x();
-  });
+  scheduleStep(3800, () => { if (engine.dial.speed === 1) engine.holdWallDial60x(); });
 };
 
 $("sc-reminders").onclick = () => {
   clearAutoPlay();
-  selectedCustomerId = "cust_dave";
   engine.receiveCustomerSms("cust_dave", "STOP");
-  scheduleStep(1400, () => {
-    selectedCustomerId = "cust_marcus";
-    engine.sendDueRemindersNow();
-  });
+  scheduleStep(1400, () => engine.sendDueRemindersNow());
 };
 
 $("sc-autoplay").onclick = () => {
@@ -559,36 +636,24 @@ $("sc-autoplay").onclick = () => {
   engine.reset();
   $("sc-autoplay").textContent = "■ Stop Auto-Play";
 
-  scheduleStep(300, () => {
-    engine.turnWallDial(1);
-  });
-  scheduleStep(1100, () => {
-    engine.pressWallDial();
-  });
-  scheduleStep(2100, () => {
-    selectedCustomerId = "cust_sarah";
+  scheduleStep(300, () => engine.turnWallDial(1));
+  scheduleStep(1100, () => engine.pressWallDial());
+  scheduleStep(2000, () => {
     const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
     scheduleStep(1300, () => engine.startFormOnTablet(t1.id, "form_tablet_1"));
     scheduleStep(3200, () => engine.printFormsForTicket(t1.id, engine.currentNextMonthYm()));
     scheduleStep(4700, () => engine.stationAction("clerk_esp_1", "NEXT", t1.id));
     scheduleStep(8500, () => engine.stationAction("clerk_esp_1", "DONE"));
   });
-  scheduleStep(3600, () => {
-    selectedCustomerId = "cust_elena";
+  scheduleStep(3400, () => {
     const t2 = engine.createTicket("cust_elena", { source: "online", serviceId: "title" });
     scheduleStep(1500, () => engine.receiveCustomerSms("cust_elena", "HERE"));
     scheduleStep(3300, () => engine.stationAction("clerk_esp_2", "NEXT", t2.id));
     scheduleStep(4900, () => engine.stationAction("clerk_esp_2", "SKIP"));
     scheduleStep(6500, () => engine.receiveCustomerSms("cust_elena", "HERE"));
   });
-  scheduleStep(8200, () => {
-    selectedCustomerId = "cust_dave";
-    engine.receiveCustomerSms("cust_dave", "STOP");
-  });
-  scheduleStep(9600, () => {
-    selectedCustomerId = "cust_marcus";
-    engine.sendDueRemindersNow();
-  });
+  scheduleStep(8000, () => engine.receiveCustomerSms("cust_dave", "STOP"));
+  scheduleStep(9500, () => engine.sendDueRemindersNow());
   scheduleStep(11200, () => {
     engine.runNightlyBackup();
     clearAutoPlay();
@@ -598,11 +663,10 @@ $("sc-autoplay").onclick = () => {
 $("sc-reset").onclick = () => {
   clearAutoPlay();
   engine.reset();
-  selectedCustomerId = "cust_sarah";
   renderAll();
 };
 
-// Camera & Tabs
+// Camera & Architecture focus
 document.querySelectorAll(".pill[data-cam]").forEach((btn) => {
   btn.onclick = () => {
     document.querySelectorAll(".pill[data-cam]").forEach((p) => p.classList.remove("active"));
@@ -613,38 +677,18 @@ document.querySelectorAll(".pill[data-cam]").forEach((btn) => {
 $("toggle-labels").onchange = (e) => scene3d.setShowLabels(e.target.checked);
 $("et-close").onclick = () => { $("equip-toast").hidden = true; };
 
-document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
+document.querySelectorAll(".arch-node[data-focus-eq]").forEach((btn) => {
   btn.onclick = () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    $(`tab-${btn.dataset.tab}`).classList.add("active");
+    scene3d.selectEquipment(btn.dataset.focusEq);
+    $("zone-3d").scrollIntoView({ behavior: "smooth", block: "start" });
   };
 });
 
-document.querySelectorAll(".arch-node[data-focus-eq]").forEach((btn) => {
-  btn.onclick = () => scene3d.selectEquipment(btn.dataset.focusEq);
-});
-
-// Phone Quick Replies & Composer
-document.querySelectorAll(".qchip[data-quick]").forEach((chip) => {
-  chip.onclick = () => engine.receiveCustomerSms(selectedCustomerId, chip.dataset.quick);
-});
-$("btn-clear-stop").onclick = () => engine.clearStopForDemo(selectedCustomerId);
-
-$("phone-composer").onsubmit = (e) => {
-  e.preventDefault();
-  const inp = $("phone-input");
-  if (!inp.value.trim()) return;
-  engine.receiveCustomerSms(selectedCustomerId, inp.value);
-  inp.value = "";
-};
-
-// Form Modal
+// Live Form Modal
 $("btn-open-live-form").onclick = () => {
-  const tk = engine.tickets.find((t) => t.customerId === selectedCustomerId && !["done", "left"].includes(t.state));
+  const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];
   openFormModal({
-    customerId: selectedCustomerId,
+    customerId: tk ? tk.customerId : "cust_sarah",
     ticketId: tk ? tk.id : null,
     source: "Form Tablet (/start)",
   });
@@ -659,16 +703,21 @@ $("fm-print-btn").onclick = () => {
   closeFormModal();
 };
 
-// Opening live state: Sarah at Form Tablet #1, Marcus served at Window 2, Elena booked online!
+// Rich opening state across all 4 phones so the natural flow is immediately visible!
 renderAll();
 setTimeout(() => {
+  // Sarah: Kiosk walk-in + Form Tablet #1
   const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
   engine.startFormOnTablet(t1.id, "form_tablet_1");
 
+  // Marcus: Kiosk renewal already called to Window 2
   const t2 = engine.createTicket("cust_marcus", { source: "kiosk", serviceId: "renewal" });
   engine.stationAction("clerk_esp_2", "NEXT", t2.id);
 
+  // Elena: Joined online (booked, waiting to reply HERE!)
   engine.createTicket("cust_elena", { source: "online", serviceId: "title" });
-  selectedCustomerId = "cust_sarah";
+
+  // Dave: Replied STOP so owner immediately sees compliance contrast alongside Marcus!
+  engine.receiveCustomerSms("cust_dave", "STOP");
   renderAll();
 }, 250);
