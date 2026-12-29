@@ -16,6 +16,7 @@ import {
 } from "./agency-engine.js";
 import {
   getEquipmentInfo,
+  renderFormTableDiagram,
   renderIntakeDiagram,
   renderOverviewFlowDiagram,
   renderOverviewPrivacyDiagram,
@@ -45,22 +46,18 @@ const tabletState = {
 const OV_STEPS = {
   1: {
     title: "Step 1: Customer checks in",
-    body: "A walk-in customer taps the check-in tablet in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.",
+    body: "A walk-in customer taps the check-in stand in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.",
   },
   2: {
-    title: "Step 2: Customer fills out title forms",
-    body: "A title customer uses a lobby form tablet and answers each question one time. The system fills Oklahoma Forms 701-6 and 722-1 automatically. The finished forms print directly at your counter printer.",
-  },
-  3: {
-    title: "Step 3: Clerk calls the next customer",
+    title: "Step 2: Clerk calls the next customer",
     body: "A clerk presses Call next on the counter pad. The lobby TV chimes and shows the ticket number and window. The customer phone gets a text message. If a customer stepped out, the customer can text HERE to return to the front of the line.",
   },
-  4: {
-    title: "Step 4: Staff sets the wait time",
+  3: {
+    title: "Step 3: Staff sets the wait time",
     body: "Staff turns the wall dial to choose the wait time in 5-minute steps. One press updates the lobby TV, the front window sign, and the website at one time. After 2 hours, the light ring turns amber to remind staff to confirm the wait.",
   },
-  5: {
-    title: "Step 5: System sends a yearly tag reminder",
+  4: {
+    title: "Step 4: System sends a yearly tag reminder",
     body: "Customers can ask for one text message 30 days before their tag expires next year. The system sends reminders only during daytime hours. If a customer texts STOP, the system stops all text messages at once.",
   },
 };
@@ -87,7 +84,7 @@ function clearAutoPlay() {
   autoPlayTimers.forEach((t) => clearTimeout(t));
   autoPlayTimers = [];
   if ($("sc-autoplay")) $("sc-autoplay").textContent = "▶ Auto-Play Full Flow";
-  if ($("ov-play-all")) $("ov-play-all").textContent = "▶ Play all 5 steps";
+  if ($("ov-play-all")) $("ov-play-all").textContent = "▶ Play all 4 steps";
 }
 
 function scheduleStep(delayMs, fn) {
@@ -254,7 +251,7 @@ function renderFormTablet(mountEl, mode) {
       <div class="tablet-topbar">
         <div class="tablet-topbar-left">
           <span class="tablet-cam-dot"></span>
-          <span>${isOv ? "Lobby Form Tablet • Autofill Off" : "Form Tablet (/ or /start) • Chrome Autofill Policy Disabled"}</span>
+          <span>${isOv ? "Form Table Tablet • Autofill Off" : "Form Tablet (/ or /start) • Chrome Autofill Policy Disabled"}</span>
         </div>
         <div class="tablet-topbar-right">
           <div class="tablet-nav-tabs" role="tablist">
@@ -280,7 +277,7 @@ function renderFormTablet(mountEl, mode) {
     openFormModal({
       customerId: linkedTk ? linkedTk.customerId : "cust_sarah",
       ticketId: linkedTk ? linkedTk.id : null,
-      source: "Lobby Form Tablet",
+      source: "Form Table Tablet",
     });
   };
 
@@ -306,8 +303,8 @@ function renderFormTablet(mountEl, mode) {
             </button>
           </div>
           <div class="tablet-code-box">
-            <h4>I have a code from the kiosk</h4>
-            <p style="font-size:12px;">${isOv ? "Enter the 6-letter code from the check-in stand to link your forms to your ticket." : "POST /start — links form session to ticket so clerk pad shows forms: in progress → printed."}</p>
+            <h4>Optional: enter a lobby code</h4>
+            <p style="font-size:12px;">${isOv ? "Only if you also use Tool A. Enter the 6-letter code to attach your forms to your ticket." : "Optional POST /start — links form session to a lobby ticket so clerk pad shows forms: in progress → printed."}</p>
             <form class="tablet-code-form">
               <input type="text" maxlength="7" placeholder="e.g. A93BKV" value="${linkedTk ? linkedTk.code : ""}" autocomplete="off">
               <button type="submit" class="btn btn-primary btn-sm">Start</button>
@@ -474,17 +471,13 @@ function runOverviewStep(stepNum) {
     engine.createTicket("cust_marcus", { source: "online", serviceId: "renewal" });
   } else if (stepNum === 2) {
     const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
-    engine.startFormOnTablet(t1.id, "form_tablet_1");
-    engine.printFormsForTicket(t1.id, engine.currentNextMonthYm());
-  } else if (stepNum === 3) {
-    const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
     engine.stationAction("clerk_esp_1", "NEXT", t1.id);
     const t2 = engine.createTicket("cust_marcus", { source: "kiosk", serviceId: "renewal" });
     engine.stationAction("clerk_esp_2", "NEXT", t2.id);
-  } else if (stepNum === 4) {
+  } else if (stepNum === 3) {
     engine.turnWallDial(1);
     setTimeout(() => engine.pressWallDial(), 650);
-  } else if (stepNum === 5) {
+  } else if (stepNum === 4) {
     engine.receiveCustomerSms("cust_dave", "STOP");
     engine.sendDueRemindersNow();
   }
@@ -505,11 +498,12 @@ function renderOverview() {
   });
 
   renderOverviewPrivacyDiagram($("ov-diagram-privacy"));
+  renderFormTableDiagram($("ov-diagram-formtable"), engine, "overview", {});
 
-  // 2 clean preview phones (Sarah for Title Transfer + Marcus for Tag Renewal / Reminder)
+  // 2 clean preview phones (Sarah & Marcus, or Marcus & Dave on Step 4 reminder demo)
   const pair = $("ov-phones-pair");
   pair.innerHTML = "";
-  const previewIds = ovStep === 5 ? ["cust_marcus", "cust_dave"] : ["cust_sarah", "cust_marcus"];
+  const previewIds = ovStep === 4 ? ["cust_marcus", "cust_dave"] : ["cust_sarah", "cust_marcus"];
 
   for (const cid of previewIds) {
     const cust = engine.getCustomer(cid);
@@ -648,6 +642,7 @@ function renderTechDiagrams() {
 
   renderIntakeDiagram($("diagram-intake"), engine, "tech", diagramHandlers);
   renderProcessingDiagram($("diagram-processing"), engine, "tech", diagramHandlers);
+  renderFormTableDiagram($("diagram-formtable"), engine, "tech", diagramHandlers);
   renderSystemDiagram($("diagram-system"), engine, "tech", diagramHandlers);
 }
 
@@ -958,11 +953,10 @@ $("ov-play-all").onclick = () => {
   engine.reset();
   $("ov-play-all").textContent = "■ Stop";
   runOverviewStep(1);
-  scheduleStep(2300, () => runOverviewStep(2));
-  scheduleStep(4600, () => runOverviewStep(3));
-  scheduleStep(7000, () => runOverviewStep(4));
-  scheduleStep(9600, () => {
-    runOverviewStep(5);
+  scheduleStep(2400, () => runOverviewStep(2));
+  scheduleStep(4800, () => runOverviewStep(3));
+  scheduleStep(7400, () => {
+    runOverviewStep(4);
     clearAutoPlay();
   });
 };

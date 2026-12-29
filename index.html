@@ -42,36 +42,41 @@
     <!-- Plain Hero Summary -->
     <section class="ov-hero">
       <div class="ov-hero-text">
-        <h2>How the office system works</h2>
-        <p>Your current office phone number <strong>(405) 341-1400</strong> stays the same. Some customers join the line and get text messages about their turn. Other customers walk straight to a lobby tablet to fill out and print Oklahoma title forms. All private title paperwork stays inside your office.</p>
+        <h2>Two office tools that work on their own, or together</h2>
+        <p>Your current office phone number <strong>(405) 341-1400</strong> stays the same. <strong>Tool A</strong> runs your lobby line, wait sign, and text messages. <strong>Tool B</strong> is a separate form table for Oklahoma title paperwork. You can use either tool alone, or connect them.</p>
       </div>
       <div class="ov-hero-actions">
-        <button type="button" class="btn btn-primary ov-btn-lg" id="ov-play-all">▶ Play all 5 steps</button>
-        <button type="button" class="btn ov-btn-lg" id="ov-open-forms">Open forms full screen</button>
+        <a href="#ov-tool-lobby" class="btn btn-primary ov-btn-lg" style="text-decoration:none;">Tool A: Lobby line &amp; texts</a>
+        <a href="#ov-tablet-section" class="btn ov-btn-lg" style="text-decoration:none;border-color:#059669;color:#047857;background:#ecfdf5;">Tool B: Form table (standalone)</a>
       </div>
     </section>
 
-    <!-- 5 Clear Steps of a Customer Visit -->
-    <section class="ov-section">
-      <div class="ov-step-bar" role="tablist" aria-label="Five steps of a customer visit">
+    <!-- TOOL A: LOBBY LINE, WAIT DIAL & TEXT MESSAGES (4 CLEAR STEPS) -->
+    <section class="ov-section ov-section-blue" id="ov-tool-lobby">
+      <div class="ov-tool-banner">
+        <div>
+          <span class="zone-tag zone-tag-blue">TOOL A • LOBBY LINE &amp; TEXTS</span>
+          <h2 style="margin:6px 0 4px;">Lobby line, clerk call pads, wait dial, and text messages</h2>
+          <p class="ov-sub-p">Works on its own without the form table. Customers check in, watch the lobby TV, and get text messages from (405) 341-1400.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="ov-play-all">▶ Play all 4 steps</button>
+      </div>
+
+      <div class="ov-step-bar ov-step-bar-4" role="tablist" aria-label="Four steps of the lobby line system">
         <button type="button" class="ov-step-btn active" data-ov-step="1">
           <span class="ov-step-num">1</span>
           <span>Customer checks in</span>
         </button>
         <button type="button" class="ov-step-btn" data-ov-step="2">
           <span class="ov-step-num">2</span>
-          <span>Customer fills forms</span>
+          <span>Clerk calls customer</span>
         </button>
         <button type="button" class="ov-step-btn" data-ov-step="3">
           <span class="ov-step-num">3</span>
-          <span>Clerk calls customer</span>
+          <span>Staff sets wait time</span>
         </button>
         <button type="button" class="ov-step-btn" data-ov-step="4">
           <span class="ov-step-num">4</span>
-          <span>Staff sets wait time</span>
-        </button>
-        <button type="button" class="ov-step-btn" data-ov-step="5">
-          <span class="ov-step-num">5</span>
           <span>Yearly tag reminder</span>
         </button>
       </div>
@@ -81,7 +86,7 @@
         <div class="ov-story-left">
           <div class="ov-explain" id="ov-step-explain">
             <h3 id="ov-step-title">Step 1: Customer checks in</h3>
-            <p id="ov-step-body">A walk-in customer taps the check-in tablet in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.</p>
+            <p id="ov-step-body">A walk-in customer taps the check-in stand in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.</p>
           </div>
           <div id="ov-diagram-flow" class="ov-diagram-box"></div>
         </div>
@@ -95,31 +100,15 @@
           <div id="ov-phones-pair" class="ov-phones-pair"></div>
         </div>
       </div>
-    </section>
 
-    <!-- Try the Lobby Form Tablet (Forms-Only Path OR Linked to a Ticket!) -->
-    <section class="ov-section" id="ov-tablet-section">
-      <div class="ov-section-head">
-        <h2>Try the lobby form tablet (for forms only, or while waiting)</h2>
-        <p>Some customers only need to fill out and print title forms. They do not need to join the line first. Customers in line can also enter their kiosk code to attach their forms to their ticket.</p>
-      </div>
-      <div id="ov-form-tablet-mount"></div>
-    </section>
-
-    <!-- Try the 2 Simple Staff Tools -->
-    <section class="ov-section">
-      <div class="ov-section-head">
-        <h2>Try the two staff tools</h2>
-        <p>Your staff does not need new computer skills. Each tool has simple buttons.</p>
-      </div>
-
-      <div class="ov-tools-grid">
+      <!-- Try the 2 Simple Staff Tools inside Tool A -->
+      <div class="ov-tools-grid" style="margin-top:18px;">
         <!-- Simple Clerk Call Pad + Lobby TV Preview -->
         <div class="ov-tool-card">
           <div class="ov-tool-top">
             <div>
-              <h3>1. Clerk call pad at each window</h3>
-              <p>Press <strong>Call next</strong> to call the next customer. The lobby TV chimes and shows the window number. The customer gets a text message.</p>
+              <h3>Clerk call pad at each window</h3>
+              <p>Press <strong>Call next customer</strong>. The lobby TV chimes and shows the window number. The customer gets a text message.</p>
             </div>
           </div>
 
@@ -151,7 +140,7 @@
         <div class="ov-tool-card">
           <div class="ov-tool-top">
             <div>
-              <h3>2. Wall dial for the wait time</h3>
+              <h3>Wall dial for the wait time</h3>
               <p>Turn the dial to change the wait time by 5 minutes. Press <strong>Set wait</strong> to update the lobby TV, the front window sign, and the website at one time.</p>
             </div>
           </div>
@@ -177,7 +166,22 @@
       </div>
     </section>
 
-    <!-- Privacy & Equipment (Plain ASD-STE100) -->
+    <!-- TOOL B: THE FORM TABLE (COMPLETELY SEPARATE — WORKS ALONE OR WITH TOOL A) -->
+    <section class="ov-section ov-section-green" id="ov-tablet-section">
+      <div class="ov-tool-banner">
+        <div>
+          <span class="zone-tag zone-tag-green">TOOL B • FORM TABLE (STANDALONE)</span>
+          <h2 style="margin:6px 0 4px;">The form table — works apart from or with the lobby system</h2>
+          <p class="ov-sub-p">The form table is a separate tool. It does not need the lobby line, a website, or text messages. Customers walk up to a tablet, answer each question one time, and print neat Oklahoma title forms (701-6 and 722-1) at your counter. If you also use Tool A, a customer can enter a kiosk code to link their forms to their ticket.</p>
+        </div>
+        <button type="button" class="btn" id="ov-open-forms">Open forms full screen</button>
+      </div>
+
+      <div id="ov-diagram-formtable" class="ov-diagram-box" style="margin-bottom:16px;"></div>
+      <div id="ov-form-tablet-mount"></div>
+    </section>
+
+    <!-- Privacy & Equipment (Plain ASD-STE100 — grouped by tool!) -->
     <section class="ov-section">
       <div class="ov-section-head">
         <h2>Privacy and office equipment</h2>
@@ -190,6 +194,7 @@
         <table class="ov-equip-table">
           <thead>
             <tr>
+              <th>Tool</th>
               <th>Equipment</th>
               <th>What it does</th>
               <th>Estimated cost</th>
@@ -197,31 +202,37 @@
           </thead>
           <tbody>
             <tr>
+              <td><span class="badge">Shared</span></td>
               <td><strong>Office computer + battery backup</strong></td>
-              <td>Runs the lobby TV, tablets, and printer. Saves an automatic backup copy every night.</td>
+              <td>Runs the office tools and saves an automatic backup copy every night.</td>
               <td>~$600 (new, with warranty)</td>
             </tr>
             <tr>
-              <td><strong>Wall wait dial + front window sign</strong></td>
-              <td>Lets staff set the wait time in seconds and shows it at the front door.</td>
-              <td>~$80 total</td>
+              <td><span class="badge badge-blue">Tool A: Lobby</span></td>
+              <td><strong>1 check-in stand + Lobby TV</strong></td>
+              <td>Customers check in and watch their turn on the lobby screen.</td>
+              <td>~$450 total</td>
             </tr>
             <tr>
+              <td><span class="badge badge-blue">Tool A: Lobby</span></td>
               <td><strong>3 clerk call pads</strong></td>
               <td>One small touch pad at each window to call the next customer.</td>
               <td>~$120 total</td>
             </tr>
             <tr>
-              <td><strong>Lobby TV</strong></td>
-              <td>Shows the ticket numbers, windows, and wait time.</td>
-              <td>~$250</td>
+              <td><span class="badge badge-blue">Tool A: Lobby</span></td>
+              <td><strong>Wall wait dial + front window sign</strong></td>
+              <td>Sets the wait time in seconds and shows it at the front door.</td>
+              <td>~$80 total</td>
             </tr>
             <tr>
-              <td><strong>1 check-in tablet + 3 form tablets</strong></td>
-              <td>Customers check in and fill out Oklahoma title forms neatly while they wait.</td>
-              <td>~$750 total</td>
+              <td><span class="badge badge-green">Tool B: Forms</span></td>
+              <td><strong>1 to 3 form tablets</strong></td>
+              <td>Separate form table for Oklahoma title forms (701-6 and 722-1). Works with or without Tool A.</td>
+              <td>~$175 per tablet</td>
             </tr>
             <tr>
+              <td><span class="badge">Keep Yours</span></td>
               <td><strong>Your current Cox phones &amp; counter printer</strong></td>
               <td>Keep the desk phones and laser printer that you use now.</td>
               <td>$0</td>
@@ -248,11 +259,13 @@
         <button type="button" class="btn btn-sm btn-ghost" id="sc-reset">↺ Reset</button>
       </div>
       <nav class="flow-jump" aria-label="Jump to section">
-        <a href="#zone-customers" class="flow-pill flow-pill-blue">1. Customers (Intake)</a>
+        <a href="#zone-customers" class="flow-pill flow-pill-blue">1. Lobby Intake</a>
         <span class="flow-sep">→</span>
-        <a href="#zone-agents" class="flow-pill flow-pill-green">2. Tag Agents (Processing)</a>
-        <span class="flow-sep">→</span>
-        <a href="#zone-system" class="flow-pill flow-pill-purple">3. System Components</a>
+        <a href="#zone-agents" class="flow-pill flow-pill-green">2. Counter Processing</a>
+        <span class="flow-sep">|</span>
+        <a href="#zone-formtable" class="flow-pill flow-pill-teal">Form Table (Standalone)</a>
+        <span class="flow-sep">|</span>
+        <a href="#zone-system" class="flow-pill flow-pill-purple">3. Infrastructure</a>
       </nav>
     </section>
 
@@ -261,28 +274,24 @@
       <section id="zone-customers" class="zone zone-customers">
         <div class="zone-header">
           <div class="zone-header-left">
-            <span class="zone-tag zone-tag-blue">STAGE 1 • INTAKE</span>
+            <span class="zone-tag zone-tag-blue">LOBBY SYSTEM • INTAKE</span>
             <div>
-              <h2>Customers — Kiosk / Online Intake, Form Tablets &amp; Live SMS Phones</h2>
-              <p class="zone-desc">All 4 virtual customers shown side-by-side simultaneously: Kiosk (/kiosk), Online Edge (/join), Form Tablets (/start → 701-6 &amp; 722-1), and live Edge SMS via (405) 341-1400.</p>
+              <h2>Lobby Line Intake — Kiosk, Online Join &amp; Live SMS Phones</h2>
+              <p class="zone-desc">All 4 virtual customers shown side-by-side simultaneously: Kiosk (/kiosk), Online Edge (/join), and live Edge SMS via (405) 341-1400. Independent of the Form Table.</p>
             </div>
           </div>
           <div class="zone-header-actions">
             <button type="button" class="btn btn-sm" id="btn-spawn-kiosk">+ Walk-In (Kiosk)</button>
             <button type="button" class="btn btn-sm" id="btn-spawn-online">+ Online Join</button>
-            <button type="button" class="btn btn-sm btn-primary" id="btn-open-live-form">Open 701-6 / 722-1 Form Modal</button>
           </div>
         </div>
 
         <div class="diagram-card">
-          <div class="diagram-caption">Live Intake Flow — Kiosk / Edge Online Join / Form Tablets / SMS Alerts (interactive)</div>
+          <div class="diagram-caption">Lobby Line Intake Flow — Kiosk / Edge Online Join / SMS Alerts (interactive)</div>
           <div id="diagram-intake" class="diagram-wrap"></div>
         </div>
 
         <div id="phones-grid" class="phones-grid"></div>
-
-        <div class="sub-label" style="margin-top:4px;">Lobby Form Entry Tablet (/ or /start — Standalone Forms-Only or Ticket-Linked)</div>
-        <div id="tech-form-tablet-mount"></div>
       </section>
 
       <!-- ZONE 2: TAG AGENTS -->
@@ -347,6 +356,29 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- STANDALONE MODULE: THE FORM TABLE (Works apart from OR optionally linked to Lobby System!) -->
+      <section id="zone-formtable" class="zone zone-formtable">
+        <div class="zone-header">
+          <div class="zone-header-left">
+            <span class="zone-tag zone-tag-teal">STANDALONE MODULE • FORM TABLE</span>
+            <div>
+              <h2>The Form Table — Works Independently or Optionally Linked via /start</h2>
+              <p class="zone-desc">Separate from the lobby queue: runs Oklahoma Forms 701-6 &amp; 722-1 locally on The Box and prints directly to the Brother HL counter printer (SHA-256 hash only). Optionally links to a lobby ticket if a customer enters a 6-character code.</p>
+            </div>
+          </div>
+          <div class="zone-header-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-open-live-form">Open 701-6 / 722-1 Full Screen</button>
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-caption">Standalone Form Table Pipeline (/ → /session → Brother HL Printer) + Optional /start Ticket Bridge</div>
+          <div id="diagram-formtable" class="diagram-wrap"></div>
+        </div>
+
+        <div id="tech-form-tablet-mount"></div>
       </section>
 
       <!-- ZONE 3: SYSTEM COMPONENTS -->

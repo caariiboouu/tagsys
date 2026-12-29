@@ -70,6 +70,16 @@ body.view-tech .ov-only { display: none !important; }
   padding: 20px 24px 24px;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
+.ov-section-blue { border-color: #93c5fd; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 90px); }
+.ov-section-green { border-color: #6ee7b7; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 90px); }
+.ov-tool-banner {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.ov-tool-banner h2 { font-size: 20px; font-weight: 800; }
+.ov-sub-p { margin: 0; font-size: 14px; color: #334155; max-width: 780px; line-height: 1.5; }
+.ov-step-bar-4 { grid-template-columns: repeat(4, 1fr); }
+
 .ov-section-head { margin-bottom: 16px; }
 .ov-section-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 800; }
 .ov-section-head p { margin: 0; font-size: 14px; color: var(--muted); }
@@ -379,6 +389,7 @@ body.view-tech .ov-only { display: none !important; }
 }
 .flow-pill-blue { background: var(--blue-soft); color: #1d4ed8; }
 .flow-pill-green { background: var(--green-soft); color: #047857; }
+.flow-pill-teal { background: #ccfbf1; color: #0f766e; }
 .flow-pill-purple { background: var(--purple-soft); color: #6d28d9; }
 
 /* Buttons & Badges */
@@ -430,6 +441,7 @@ body.view-tech .ov-only { display: none !important; }
 }
 .zone-customers { border-color: #93c5fd; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 78px); }
 .zone-agents { border-color: #6ee7b7; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 78px); }
+.zone-formtable { border-color: #5eead4; background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 78px); }
 .zone-system { border-color: #c4b5fd; background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 78px); }
 
 .zone-header {
@@ -447,6 +459,7 @@ body.view-tech .ov-only { display: none !important; }
 }
 .zone-tag-blue { background: #1d4ed8; color: #ffffff; }
 .zone-tag-green { background: #047857; color: #ffffff; }
+.zone-tag-teal { background: #0f766e; color: #ffffff; }
 .zone-tag-purple { background: #6d28d9; color: #ffffff; }
 
 .sub-label {
