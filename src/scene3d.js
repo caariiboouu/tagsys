@@ -13,7 +13,7 @@
  */
 
 import * as THREE from "../vendor/three.module.min.js";
-import { POSTED_LIMIT_MS, remainingText, signLines } from "./agency-engine.js";
+import { EQUIPMENT_CATALOG, POSTED_LIMIT_MS, remainingText, signLines } from "./agency-engine.js";
 
 const WAYPOINTS = {
   outside: new THREE.Vector3(4.3, 0, 5.4),
@@ -970,6 +970,18 @@ export class AgencyScene3D {
   setShowLabels(val) {
     this.showLabels = val;
     this.labelLayer.style.display = val ? "block" : "none";
+  }
+
+  setViewMode(mode) {
+    const isOwner = mode === "owner";
+    for (const [id, node] of this.equipmentNodes.entries()) {
+      const eq = EQUIPMENT_CATALOG[id];
+      if (!eq) continue;
+      const textSpan = node.labelEl.querySelector("span:last-child");
+      if (textSpan) {
+        textSpan.textContent = isOwner ? (eq.ownerShortName || eq.shortName) : eq.shortName;
+      }
+    }
   }
 
   selectEquipment(id) {
