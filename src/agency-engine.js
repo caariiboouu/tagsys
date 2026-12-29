@@ -347,6 +347,7 @@ export class AgencyEngine {
 
     this.customers = new Map();
     this.tickets = [];     // Box tickets (state: booked | waiting | called | missed | done | left)
+    this.standalonePrints = 0; // Forms-only visitors (no line ticket)
     this.reminders = [];   // Edge-only reminders: { id, customerId, mobile, month: "YYYY-MM", label, stoppedAt, lastSentAt }
     this.stoppedMobiles = new Set();
     this.events = [];
@@ -885,6 +886,43 @@ export class AgencyEngine {
     }
 
     this.emit("state", {});
+  }
+
+  /** Standalone forms-only walk-up (no line ticket) -> prints straight to Brother Counter Printer */
+  printStandaloneForms(flowLabel = "Title transfer (701-6 & 722-1)", reminderOptIn = null) {
+    this.standalonePrints++;
+    const hash = Math.random().toString(16).slice(2, 14) + "f4e2";
+    this.logEvent({
+      category: "printer",
+      source: "form_tablet_2",
+      target: "counter_printer",
+      title: `Forms-Only Print → Brother Counter Printer (${flowLabel})`,
+      detail: `Customer used lobby form tablet directly (no line ticket). Box printed & kept SHA-256 (${hash}…) only.`,
+      rule: "POST /session → src/print/printer.ts (standalone, zero PDF stored)",
+      signalColor: 0x10b981,
+    });
+    if (reminderOptIn && reminderOptIn.mobile && reminderOptIn.label) {
+      this.reminders.push({
+        id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        customerId: "cust_sarah",
+        mobile: reminderOptIn.mobile,
+        month: reminderOptIn.month || this.currentNextMonthYm(),
+        label: reminderOptIn.label.slice(0, 20),
+        lastSentAt: null,
+        stoppedAt: null,
+      });
+      this.logEvent({
+        category: "reminder",
+        source: "mini_pc",
+        target: "mini_pc",
+        title: `Renewal Reminder Added from Form Tablet (${reminderOptIn.label})`,
+        detail: `Box→Edge reminder.add (3 fields only). Box kept no copy.`,
+        rule: `Box→Edge { type: 'reminder.add', source: 'forms' }`,
+        signalColor: 0x0ea5e9,
+      });
+    }
+    this.emit("state", {});
+    return { hash };
   }
 
   pickFreeFormTablet() {

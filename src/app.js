@@ -33,6 +33,15 @@ let activeModalTicketId = null;
 let selectedEquipmentId = null;
 let autoPlayTimers = [];
 
+// Shared state for the live Lobby Form Tablet UI (supports standalone forms-only OR ticket-linked!)
+const tabletState = {
+  screen: "live", // "start" | "live" | "printed"  (starts on "live" so the real forms UI is immediately visible!)
+  flowLabel: "Title transfer from a private sale (Forms 701-6 and 722-1)",
+  linkedTicketId: null, // null = standalone forms-only visitor (no line needed)
+  lastHash: null,
+  reminderSaved: false,
+};
+
 const OV_STEPS = {
   1: {
     title: "Step 1: Customer checks in",
@@ -215,6 +224,243 @@ function drawCrowPanelCanvas(canvas, bezelEl) {
 }
 
 // ============================================================================
+// LIVE FORM ENTRY TABLET UI (Overview & Technical View)
+// Shows the exact tablet interface: "What do you need today?" -> real forms UI -> "Your forms are printing"
+// ============================================================================
+function renderFormTablet(mountEl, mode) {
+  if (!mountEl) return;
+  const isOv = mode === "overview";
+  const linkedTk = tabletState.linkedTicketId
+    ? engine.tickets.find((t) => t.id === tabletState.linkedTicketId)
+    : null;
+
+  const statusTag = linkedTk
+    ? `Ticket #${linkedTk.number} (${linkedTk.shortName}${isOv ? "" : ` • ${linkedTk.code}`})`
+    : isOv ? "Forms only (no line ticket)" : "Standalone /session (no line ticket)";
+
+  // Preserve live iframe across unrelated state re-renders when already showing screen === 'live'
+  const existingIframe = mountEl.querySelector("iframe.tablet-iframe");
+  if (tabletState.screen === "live" && existingIframe && mountEl.dataset.renderedMode === mode && mountEl.dataset.renderedTicket === String(tabletState.linkedTicketId || "")) {
+    const badge = mountEl.querySelector(".tablet-live-status");
+    if (badge) badge.textContent = statusTag;
+    return;
+  }
+
+  mountEl.dataset.renderedMode = mode;
+  mountEl.dataset.renderedTicket = String(tabletState.linkedTicketId || "");
+
+  mountEl.innerHTML = `
+    <div class="tablet-frame">
+      <div class="tablet-topbar">
+        <div class="tablet-topbar-left">
+          <span class="tablet-cam-dot"></span>
+          <span>${isOv ? "Lobby Form Tablet • Autofill Off" : "Form Tablet (/ or /start) • Chrome Autofill Policy Disabled"}</span>
+        </div>
+        <div class="tablet-topbar-right">
+          <div class="tablet-nav-tabs" role="tablist">
+            <button type="button" class="tablet-tab ${tabletState.screen === "start" ? "active" : ""}" data-tscr="start">1. Start screen</button>
+            <button type="button" class="tablet-tab ${tabletState.screen === "live" ? "active" : ""}" data-tscr="live">2. Live title forms</button>
+            <button type="button" class="tablet-tab ${tabletState.screen === "printed" ? "active" : ""}" data-tscr="printed">3. Print confirmation</button>
+          </div>
+          <button type="button" class="btn btn-xs btn-ghost" data-texpand="1">Expand ↗</button>
+        </div>
+      </div>
+      <div class="tablet-screen"></div>
+    </div>
+  `;
+
+  mountEl.querySelectorAll(".tablet-tab").forEach((btn) => {
+    btn.onclick = () => {
+      tabletState.screen = btn.dataset.tscr;
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+  });
+  mountEl.querySelector("[data-texpand]").onclick = () => {
+    openFormModal({
+      customerId: linkedTk ? linkedTk.customerId : "cust_sarah",
+      ticketId: linkedTk ? linkedTk.id : null,
+      source: "Lobby Form Tablet",
+    });
+  };
+
+  const screenEl = mountEl.querySelector(".tablet-screen");
+
+  if (tabletState.screen === "start") {
+    const activeCodes = engine.tickets.filter((t) => ["booked", "waiting", "called"].includes(t.state));
+    screenEl.innerHTML = `
+      <div class="tablet-start-body">
+        <div>
+          <h3>What do you need today?</h3>
+          <p>${isOv ? "Choose a form below to start right away without joining the line. Or enter your check-in code." : "Standalone walk-up creates a form session on The Box (/session) with no line ticket. Or enter a 6-character /start code."}</p>
+        </div>
+        <div class="tablet-start-grid">
+          <div class="tablet-flow-list">
+            <button type="button" class="tablet-flow-btn" data-flow="private-sale">
+              <strong>Title transfer from a private sale</strong>
+              <span>Makes Oklahoma Forms 701-6 and 722-1. Answer shared questions one time. No line ticket needed.</span>
+            </button>
+            <button type="button" class="tablet-flow-btn" data-flow="title-only">
+              <strong>Application for a certificate of title</strong>
+              <span>Makes Oklahoma Form 701-6. Prints directly at the counter printer.</span>
+            </button>
+          </div>
+          <div class="tablet-code-box">
+            <h4>I have a code from the kiosk</h4>
+            <p style="font-size:12px;">${isOv ? "Enter the 6-letter code from the check-in stand to link your forms to your ticket." : "POST /start — links form session to ticket so clerk pad shows forms: in progress → printed."}</p>
+            <form class="tablet-code-form">
+              <input type="text" maxlength="7" placeholder="e.g. A93BKV" value="${linkedTk ? linkedTk.code : ""}" autocomplete="off">
+              <button type="submit" class="btn btn-primary btn-sm">Start</button>
+            </form>
+            <div class="tablet-code-picks"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    screenEl.querySelector('[data-flow="private-sale"]').onclick = () => {
+      tabletState.linkedTicketId = null;
+      tabletState.flowLabel = "Title transfer from a private sale (Forms 701-6 and 722-1)";
+      tabletState.screen = "live";
+      tabletState.reminderSaved = false;
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+    screenEl.querySelector('[data-flow="title-only"]').onclick = () => {
+      tabletState.linkedTicketId = null;
+      tabletState.flowLabel = "Application for a certificate of title (Form 701-6)";
+      tabletState.screen = "live";
+      tabletState.reminderSaved = false;
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+
+    const picks = screenEl.querySelector(".tablet-code-picks");
+    for (const tk of activeCodes.slice(0, 4)) {
+      const p = document.createElement("button");
+      p.type = "button";
+      p.className = "qchip";
+      p.textContent = `${tk.shortName} (${tk.code})`;
+      p.onclick = () => {
+        tabletState.linkedTicketId = tk.id;
+        tabletState.flowLabel = tk.serviceName;
+        tabletState.screen = "live";
+        tabletState.reminderSaved = false;
+        engine.startFormOnTablet(tk.id, "form_tablet_1");
+        mountEl.dataset.renderedMode = "";
+        renderFormTablet(mountEl, mode);
+      };
+      picks.appendChild(p);
+    }
+
+    const codeForm = screenEl.querySelector(".tablet-code-form");
+    codeForm.onsubmit = (e) => {
+      e.preventDefault();
+      const raw = codeForm.querySelector("input").value.trim().toUpperCase();
+      const match = engine.tickets.find((t) => t.code === raw);
+      if (match) {
+        tabletState.linkedTicketId = match.id;
+        tabletState.flowLabel = match.serviceName;
+        engine.startFormOnTablet(match.id, "form_tablet_1");
+      } else {
+        tabletState.linkedTicketId = null;
+      }
+      tabletState.screen = "live";
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+    return;
+  }
+
+  if (tabletState.screen === "live") {
+    screenEl.innerHTML = `
+      <div class="tablet-live-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs" data-tback="1">← What do you need?</button>
+          <span class="badge badge-green tablet-live-status">${escapeHtml(statusTag)}</span>
+          <span style="font-size:11.5px;color:#065f46;font-weight:600;">${escapeHtml(tabletState.flowLabel)}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" data-tprint="1">Print my forms at counter</button>
+      </div>
+      <iframe class="tablet-iframe" title="Lobby Form Tablet — Oklahoma 701-6 and 722-1" src="./forms-app/index.html"></iframe>
+    `;
+    screenEl.querySelector("[data-tback]").onclick = () => {
+      tabletState.screen = "start";
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+    screenEl.querySelector("[data-tprint]").onclick = () => {
+      if (linkedTk) {
+        engine.printFormsForTicket(linkedTk.id, null);
+        tabletState.lastHash = linkedTk.printedHash;
+      } else {
+        const res = engine.printStandaloneForms(tabletState.flowLabel, null);
+        tabletState.lastHash = res.hash;
+      }
+      tabletState.screen = "printed";
+      tabletState.reminderSaved = false;
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+    return;
+  }
+
+  // Screen 3: "Your forms are printing" (matches views/complete.eta!)
+  screenEl.innerHTML = `
+    <div class="tablet-done-body">
+      <div class="tablet-done-check">✓</div>
+      <h3>Your forms are printing</h3>
+      <p>Take them from the counter and sign them with a pen.${isOv ? "" : ` (Box printed to Brother HL and kept SHA-256 ${tabletState.lastHash || "a9c4"}… only)`}</p>
+      <div class="tablet-rem-offer">
+        <strong>Optional: get a yearly tag reminder text</strong>
+        <p style="font-size:12px;">${isOv ? "Enter your mobile number and car name. We send one text 30 days before your tag expires next year." : "Sends 3 fields only (mobile, month, label) over Box→Edge reminder.add. Box keeps no copy."}</p>
+        ${tabletState.reminderSaved
+          ? `<span class="badge badge-green">Reminder saved! You will get one text 30 days before renewal.</span>`
+          : `<form class="tablet-rem-row">
+              <input type="text" name="label" placeholder="Car name (e.g. 2022 Civic)" value="2022 Honda Civic">
+              <button type="submit" class="btn btn-sm btn-primary">Add yearly reminder</button>
+            </form>`}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" class="btn btn-sm" data-tagain="1">Print them again</button>
+        <button type="button" class="btn btn-sm btn-primary" data-treset="1">Start again (Next customer)</button>
+      </div>
+    </div>
+  `;
+
+  const remForm = screenEl.querySelector(".tablet-rem-row");
+  if (remForm) {
+    remForm.onsubmit = (e) => {
+      e.preventDefault();
+      const label = remForm.querySelector("input").value.trim() || "Vehicle";
+      if (linkedTk) {
+        engine.addReminderFromBox(linkedTk.customerId, engine.currentNextMonthYm(), label, "forms");
+      } else {
+        engine.printStandaloneForms(tabletState.flowLabel, {
+          mobile: "+14055550177",
+          month: engine.currentNextMonthYm(),
+          label,
+        });
+      }
+      tabletState.reminderSaved = true;
+      mountEl.dataset.renderedMode = "";
+      renderFormTablet(mountEl, mode);
+    };
+  }
+  screenEl.querySelector("[data-tagain]").onclick = () => {
+    if (linkedTk) engine.printFormsForTicket(linkedTk.id, null);
+    else engine.printStandaloneForms(tabletState.flowLabel, null);
+  };
+  screenEl.querySelector("[data-treset]").onclick = () => {
+    tabletState.linkedTicketId = null;
+    tabletState.screen = "start";
+    tabletState.reminderSaved = false;
+    mountEl.dataset.renderedMode = "";
+    renderFormTablet(mountEl, mode);
+  };
+}
+
+// ============================================================================
 // OVERVIEW MODE RENDERING (ASD-STE100 — CALM, CLEAR, ZERO CLUTTER)
 // ============================================================================
 function runOverviewStep(stepNum) {
@@ -330,6 +576,9 @@ function renderOverview() {
   $("ov-dial-note").textContent = pending
     ? `Ring is blue: press "Set wait" to post ${engine.dial.pendingMinutes} minutes to the lobby TV, window sign, and website.`
     : `Current wait everywhere: ${pub ? pub.text : "Closed"}. Turn the dial and press Set wait to change it.`;
+
+  // Render the live Lobby Form Tablet right inside Overview
+  renderFormTablet($("ov-form-tablet-mount"), "overview");
 }
 
 // ============================================================================
@@ -539,6 +788,9 @@ function renderTechView() {
     };
     grid.appendChild(unit);
   }
+
+  // Live Form Entry Tablet inside Stage 1
+  renderFormTablet($("tech-form-tablet-mount"), "tech");
 
   // Clerk ESP32 Stations
   const wrap = $("clerk-esp-list");

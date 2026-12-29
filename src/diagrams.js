@@ -28,12 +28,12 @@ export function renderIntakeDiagram(container, engine, mode, handlers = {}) {
   const waiting = engine.getWaitingTickets().length;
   const booked = engine.tickets.filter((t) => t.state === "booked").length;
   const filling = engine.tickets.filter((t) => t.forms === "in progress").length;
-  const printed = engine.tickets.filter((t) => t.forms === "printed").length;
+  const printed = engine.tickets.filter((t) => t.forms === "printed").length + (engine.standalonePrints || 0);
   const atWindow = engine.tickets.filter((t) => t.state === "called").length;
   const smsTotal = engine.edgeStats.inboundCount + engine.edgeStats.outboundCount;
 
   container.innerHTML = `
-    <svg class="flow-svg" viewBox="0 0 1120 215" role="img" aria-label="Customer intake and SMS flow diagram">
+    <svg class="flow-svg" viewBox="0 0 1120 262" role="img" aria-label="Customer intake, forms-only, and SMS flow diagram">
       <defs>
         <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
@@ -44,65 +44,79 @@ export function renderIntakeDiagram(container, engine, mode, handlers = {}) {
       </defs>
 
       <!-- Connecting Paths -->
-      <path d="M 245 58 C 295 58, 300 72, 348 72" fill="none" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arr-blue)"/>
-      <path d="M 245 156 C 295 156, 300 132, 348 132" fill="none" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arr-blue)"/>
-      <path d="M 590 78 L 652 78" fill="none" stroke="#10b981" stroke-width="2.5" marker-end="url(#arr-green)"/>
-      <path d="M 590 134 C 630 134, 622 152, 652 152" fill="none" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#arr-blue)"/>
-      <path d="M 884 106 L 932 106" fill="none" stroke="#10b981" stroke-width="2.5" marker-end="url(#arr-green)"/>
+      <path d="M 245 48 C 295 48, 300 72, 348 72" fill="none" stroke="#3b82f6" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+      <path d="M 245 128 L 348 128" fill="none" stroke="#3b82f6" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+      <!-- Standalone Forms-Only direct path (skips line/SMS completely!) -->
+      <path d="M 245 214 L 652 214" fill="none" stroke="#10b981" stroke-width="2.6" stroke-dasharray="6 3" marker-end="url(#arr-green)"/>
+      <path d="M 590 78 C 625 78, 625 186, 652 186" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arr-green)"/>
+      <path d="M 590 120 L 652 120" fill="none" stroke="#3b82f6" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+      <path d="M 884 110 L 932 110" fill="none" stroke="#3b82f6" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+      <path d="M 884 202 C 912 202, 912 162, 932 162" fill="none" stroke="#10b981" stroke-width="2.4" marker-end="url(#arr-green)"/>
 
       <!-- Node 1A: Walk-In Kiosk -->
       <g class="svg-node" data-action="kiosk">
-        <rect x="14" y="18" width="230" height="78" rx="11" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
-        <rect x="14" y="18" width="230" height="22" rx="10" fill="#dbeafe"/>
-        <text x="26" y="33" font-size="11" font-weight="800" fill="#1d4ed8">${isOv ? "WALK-IN CHECK-IN" : "KIOSK TABLET (/kiosk)"}</text>
-        <text x="26" y="57" font-size="13" font-weight="700" fill="#0f172a">${isOv ? "Lobby Check-In Stand" : "Pick Service + 6-Char Code"}</text>
-        <text x="26" y="76" font-size="11" fill="#475569">${isOv ? "Tap to add a walk-in customer →" : "State: waiting • Box→Edge ticket.created"}</text>
+        <rect x="14" y="14" width="230" height="68" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
+        <text x="26" y="34" font-size="10.5" font-weight="800" fill="#1d4ed8">1A. KIOSK TABLET (/kiosk)</text>
+        <text x="26" y="53" font-size="12.5" font-weight="700" fill="#0f172a">Walk-In + 6-Char Code</text>
+        <text x="26" y="70" font-size="10.5" fill="#475569">State: waiting • Box→Edge ticket</text>
       </g>
 
       <!-- Node 1B: Online Join -->
       <g class="svg-node" data-action="online">
-        <rect x="14" y="118" width="230" height="78" rx="11" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
-        <rect x="14" y="118" width="230" height="22" rx="10" fill="#e0f2fe"/>
-        <text x="26" y="133" font-size="11" font-weight="800" fill="#0369a1">${isOv ? "JOIN FROM HOME" : "PUBLIC EDGE (/join)"}</text>
-        <text x="26" y="157" font-size="13" font-weight="700" fill="#0f172a">${isOv ? "Get in Line Online" : "Booked Until SMS 'HERE'"}</text>
-        <text x="26" y="176" font-size="11" fill="#475569">${booked} ${isOv ? "currently on the way • Click to add" : "booked • Edge→Box join.request"}</text>
+        <rect x="14" y="94" width="230" height="68" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+        <text x="26" y="114" font-size="10.5" font-weight="800" fill="#0369a1">1B. PUBLIC EDGE (/join)</text>
+        <text x="26" y="133" font-size="12.5" font-weight="700" fill="#0f172a">Booked Until SMS 'HERE'</text>
+        <text x="26" y="150" font-size="10.5" fill="#475569">${booked} booked • Edge→Box join.request</text>
+      </g>
+
+      <!-- Node 1C: Forms-Only Walk-Up (No Line / No Ticket!) -->
+      <g class="svg-node" data-action="forms">
+        <rect x="14" y="176" width="230" height="72" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2.2"/>
+        <text x="26" y="196" font-size="10.5" font-weight="800" fill="#047857">1C. FORMS ONLY (/ → /session)</text>
+        <text x="26" y="216" font-size="12.5" font-weight="800" fill="#0f172a">Direct Form Fillout (No Line)</text>
+        <text x="26" y="234" font-size="10.5" fill="#065f46">No ticket needed • Print at counter ↗</text>
       </g>
 
       <!-- Node 2: Ticket + Text Updates -->
       <g class="svg-node" data-eq="mini_pc">
-        <rect x="352" y="28" width="238" height="156" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-        <text x="368" y="52" font-size="11" font-weight="800" fill="#38bdf8">${isOv ? "LIVE LINE &amp; TEXT UPDATES" : "BOX TICKET + EDGE SMS"}</text>
-        <text x="368" y="75" font-size="14" font-weight="800" fill="#ffffff">(405) 341-1400</text>
-        <text x="368" y="96" font-size="11.5" fill="#cbd5e1">${isOv ? "• Sends ticket # &amp; wait time" : "• DEFAULT_WORDS.joined + /t/:token"}</text>
-        <text x="368" y="115" font-size="11.5" fill="#cbd5e1">${isOv ? "• Alerts when 3rd &amp; 2nd in line" : "• Auto 3rd / 2nd / called / missed SMS"}</text>
-        <text x="368" y="134" font-size="11.5" fill="#cbd5e1">${isOv ? "• Replies HERE, LEAVE, STOP" : "• parseReply(): HERE / LEAVE / STOP"}</text>
-        <rect x="368" y="148" width="206" height="24" rx="6" fill="#1e3a8a"/>
-        <text x="471" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="#bfdbfe">${smsTotal} ${isOv ? "texts exchanged this session" : "SMS processed ($" + engine.edgeStats.estimatedCostUsd.toFixed(3) + ")"}</text>
+        <rect x="352" y="22" width="238" height="148" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="368" y="45" font-size="11" font-weight="800" fill="#38bdf8">BOX TICKET + EDGE SMS</text>
+        <text x="368" y="67" font-size="14" font-weight="800" fill="#ffffff">(405) 341-1400</text>
+        <text x="368" y="88" font-size="11" fill="#cbd5e1">• DEFAULT_WORDS.joined + /t/:token</text>
+        <text x="368" y="106" font-size="11" fill="#cbd5e1">• Auto 3rd / 2nd / called / missed</text>
+        <text x="368" y="124" font-size="11" fill="#cbd5e1">• parseReply(): HERE / LEAVE / STOP</text>
+        <rect x="368" y="136" width="206" height="23" rx="6" fill="#1e3a8a"/>
+        <text x="471" y="151" text-anchor="middle" font-size="10.5" font-weight="700" fill="#bfdbfe">${smsTotal} SMS processed ($${engine.edgeStats.estimatedCostUsd.toFixed(3)})</text>
       </g>
 
-      <!-- Node 3A: Form Entry Tablets -->
-      <g class="svg-node" data-action="forms">
-        <rect x="656" y="18" width="228" height="82" rx="11" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
-        <text x="670" y="38" font-size="11" font-weight="800" fill="#047857">${isOv ? "WHILE WAITING (TITLE TRANSFERS)" : "3× FORM TABLETS (/start)"}</text>
-        <text x="670" y="59" font-size="13" font-weight="800" fill="#0f172a">Oklahoma Forms 701-6 &amp; 722-1</text>
-        <text x="670" y="78" font-size="11" fill="#065f46">${filling} filling • ${printed} printed • Click to try ↗</text>
-      </g>
+      <!-- Label on direct bypass arrow -->
+      <rect x="368" y="198" width="204" height="30" rx="7" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+      <text x="470" y="217" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">Skips queue &amp; SMS — Box only</text>
 
-      <!-- Node 3B: Lobby Waiting -->
+      <!-- Node 3A: Lobby Queue -->
       <g class="svg-node" data-eq="display_tv">
-        <rect x="656" y="114" width="228" height="82" rx="11" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-        <text x="670" y="134" font-size="11" font-weight="800" fill="#475569">${isOv ? "TAG RENEWALS &amp; QUICK VISITS" : "LOBBY QUEUE (waiting)"}</text>
-        <text x="670" y="155" font-size="13" font-weight="800" fill="#0f172a">${waiting} Waiting in Lobby</text>
-        <text x="670" y="174" font-size="11" fill="#475569">${isOv ? "Watch Lobby TV or wait for text" : "Ordered: priority DESC, sortAt ASC"}</text>
+        <rect x="656" y="62" width="228" height="84" rx="11" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+        <text x="670" y="83" font-size="10.5" font-weight="800" fill="#475569">LOBBY QUEUE (waiting)</text>
+        <text x="670" y="105" font-size="13" font-weight="800" fill="#0f172a">${waiting} Waiting in Lobby</text>
+        <text x="670" y="125" font-size="10.5" fill="#475569">Ordered: priority DESC, sortAt ASC</text>
       </g>
 
-      <!-- Node 4: Handoff to Counter -->
+      <!-- Node 3B: Form Entry Tablets -->
+      <g class="svg-node" data-action="forms">
+        <rect x="656" y="160" width="228" height="88" rx="11" fill="#ecfdf5" stroke="#10b981" stroke-width="2.2"/>
+        <text x="670" y="180" font-size="10.5" font-weight="800" fill="#047857">3× FORM TABLETS (/ or /start)</text>
+        <text x="670" y="201" font-size="13" font-weight="800" fill="#0f172a">Oklahoma Forms 701-6 &amp; 722-1</text>
+        <text x="670" y="220" font-size="10.5" fill="#065f46">${filling} filling • ${printed} printed</text>
+        <text x="670" y="236" font-size="10" fill="#047857">Prints directly to Brother HL counter printer</text>
+      </g>
+
+      <!-- Node 4: Handoff to Counter / Printer -->
       <g class="svg-node" data-jump="#zone-agents">
-        <rect x="936" y="48" width="170" height="116" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
-        <text x="1021" y="74" text-anchor="middle" font-size="11" font-weight="800" fill="#6ee7b7">${isOv ? "NEXT STAGE" : "STAGE 2"}</text>
-        <text x="1021" y="99" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">${isOv ? "Counter Staff" : "Tag Agents"}</text>
-        <text x="1021" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#a7f3d0">${atWindow} at counter now</text>
-        <text x="1021" y="145" text-anchor="middle" font-size="10.5" fill="#6ee7b7">Click to jump ↓</text>
+        <rect x="936" y="72" width="170" height="122" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+        <text x="1021" y="98" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6ee7b7">STAGE 2</text>
+        <text x="1021" y="122" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Counter &amp; Printer</text>
+        <text x="1021" y="145" text-anchor="middle" font-size="11.5" font-weight="700" fill="#a7f3d0">${atWindow} at window • ${printed} printed</text>
+        <text x="1021" y="172" text-anchor="middle" font-size="10.5" fill="#6ee7b7">Jump to Stage 2 ↓</text>
       </g>
     </svg>
   `;
@@ -131,7 +145,7 @@ export function renderProcessingDiagram(container, engine, mode, handlers = {}) 
   const dialShown = d.pendingMinutes !== null ? d.pendingMinutes : d.postedMinutes;
 
   const called = engine.tickets.filter((t) => t.state === "called");
-  const printedCount = engine.tickets.filter((t) => t.forms === "printed").length;
+  const printedCount = engine.tickets.filter((t) => t.forms === "printed").length + (engine.standalonePrints || 0);
 
   const winBoxes = engine.stations.map((st, idx) => {
     const x = 310 + idx * 168;
