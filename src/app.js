@@ -13,7 +13,7 @@ import {
   POSTED_LIMIT_MS,
   remainingText,
   signLines,
-} from "./agency-engine.js";
+} from "./agency-engine.js?v=7";
 import {
   getEquipmentInfo,
   renderFormTableDiagram,
@@ -22,7 +22,7 @@ import {
   renderOverviewPrivacyDiagram,
   renderProcessingDiagram,
   renderSystemDiagram,
-} from "./diagrams.js";
+} from "./diagrams.js?v=7";
 
 const engine = new AgencyEngine();
 const $ = (id) => document.getElementById(id);
@@ -131,7 +131,7 @@ function openFormModal({ customerId, ticketId = null, source = "Form Tablet" }) 
       : "Live Oklahoma 701-6 & 722-1 generator";
   }
 
-  $("fm-print-btn").hidden = !tk;
+  $("fm-print-btn").hidden = false;
   $("fm-rem-wrap").hidden = !tk;
 
   const iframe = $("form-iframe");
@@ -1078,6 +1078,16 @@ $("fm-print-btn").onclick = () => {
   if (activeModalTicketId) {
     const optIn = $("fm-rem-optin").checked ? engine.currentNextMonthYm() : null;
     engine.printFormsForTicket(activeModalTicketId, optIn);
+  } else {
+    const res = engine.printStandaloneForms(tabletState.flowLabel);
+    tabletState.lastHash = res.sha256;
+    tabletState.reminderSaved = false;
+    tabletState.screen = "printed";
+    const ovMount = $("ov-form-tablet-mount");
+    const techMount = $("tech-form-tablet-mount");
+    if (ovMount) ovMount.dataset.renderedMode = "";
+    if (techMount) techMount.dataset.renderedMode = "";
+    renderAll();
   }
   closeFormModal();
 };

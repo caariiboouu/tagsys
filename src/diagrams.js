@@ -10,7 +10,7 @@
  * cleanly between "overview" (plain English) and "tech" (technical protocols).
  */
 
-import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js";
+import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=7";
 
 function esc(s) {
   return String(s)
