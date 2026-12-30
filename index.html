@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Broadway Tag Agency — System Demonstration</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232563eb'/><text x='16' y='21' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='14'>OK</text></svg>">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body class="view-overview">
   <!-- TOP HEADER WITH CLEAR VIEW SWITCH -->
@@ -93,8 +93,8 @@
         <div class="ov-tool-card">
           <div class="ov-tool-top">
             <div>
-              <h3>Clerk call pad at each window</h3>
-              <p>Press <strong>Call next customer</strong>. The lobby TV chimes and shows the window number right away.</p>
+              <h3>Clerk call pad at the counter</h3>
+              <p>Press <strong>Call next customer</strong>. The lobby TV chimes and shows their name to come to the counter (no window number needed).</p>
             </div>
           </div>
 
@@ -106,7 +106,7 @@
             <div class="ov-tv-body">
               <div>
                 <div class="ov-tv-label">NOW SERVING</div>
-                <div class="ov-tv-serving" id="ov-tv-serving">#102 Marcus T. → Window 2</div>
+                <div class="ov-tv-serving" id="ov-tv-serving">Marcus T. — Please come to the counter</div>
               </div>
               <div>
                 <div class="ov-tv-label">WAITING IN LOBBY</div>
@@ -217,7 +217,7 @@
             <tr>
               <td><span class="badge badge-blue">Tool A: Lobby</span></td>
               <td><strong>3 clerk call pads</strong></td>
-              <td>One small touch pad at each window to call the next customer.</td>
+              <td>One small touch pad per clerk at the counter to call the next customer.</td>
               <td>~$120 total</td>
             </tr>
             <tr>
@@ -319,7 +319,7 @@
         </div>
 
         <div class="diagram-card">
-          <div class="diagram-caption">Live Counter &amp; Signage Loop — CrowPanel Dial → 3 Windows → /board TV, 64×32 LED Sign &amp; Counter Printer</div>
+          <div class="diagram-caption">Live Counter &amp; Signage Loop — CrowPanel Dial → 3 Clerk Pads → /board TV ("Come to counter"), 64×32 LED Sign &amp; Counter Printer</div>
           <div id="diagram-processing" class="diagram-wrap"></div>
         </div>
 
@@ -503,6 +503,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/app.js?v=9"></script>
+  <script type="module" src="src/app.js?v=10"></script>
 </body>
 </html>

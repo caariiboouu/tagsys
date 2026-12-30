@@ -17,7 +17,7 @@ import {
   formatMobileDisplay,
   remainingText,
   signLines,
-} from "./agency-engine.js?v=9";
+} from "./agency-engine.js?v=10";
 import {
   getEquipmentInfo,
   renderFormTableDiagram,
@@ -27,7 +27,7 @@ import {
   renderProcessingDiagram,
   renderSmsSystemDiagram,
   renderSystemDiagram,
-} from "./diagrams.js?v=9";
+} from "./diagrams.js?v=10";
 
 const engine = new AgencyEngine();
 const $ = (id) => document.getElementById(id);
@@ -68,7 +68,7 @@ const OV_STEPS = {
   },
   2: {
     title: "Step 2: Clerk calls the next customer",
-    body: "A clerk presses Call next on the counter pad. The lobby TV chimes and shows the ticket number and window number right away. If you also connect Tool C, the customer can choose to get a text message too.",
+    body: "A clerk presses Call next on their counter pad. The lobby TV chimes and shows the customer's name to come to the counter, without specifying a window number. If you also connect Tool C, the customer gets a text to come to the counter too.",
   },
   3: {
     title: "Step 3: Staff sets the wait time",
@@ -537,9 +537,9 @@ function renderSmsModule(mountEl, mode, forceFormRebuild = false) {
           <div class="sms-field">
             <label>Tag employee at counter</label>
             <select data-sms-staff>
-              <option value="Heather" ${smsUiState.staffName === "Heather" ? "selected" : ""}>Heather — Window 1</option>
-              <option value="Jordan" ${smsUiState.staffName === "Jordan" ? "selected" : ""}>Jordan — Window 2</option>
-              <option value="Maya" ${smsUiState.staffName === "Maya" ? "selected" : ""}>Maya — Window 3</option>
+              <option value="Heather" ${smsUiState.staffName === "Heather" ? "selected" : ""}>Heather (Counter)</option>
+              <option value="Jordan" ${smsUiState.staffName === "Jordan" ? "selected" : ""}>Jordan (Counter)</option>
+              <option value="Maya" ${smsUiState.staffName === "Maya" ? "selected" : ""}>Maya (Counter)</option>
             </select>
           </div>
         ` : ""}
@@ -808,8 +808,8 @@ function renderOverview() {
   $("ov-tv-wait").textContent = `Wait: ${pub ? pub.text : "Closed"}`;
   const called = engine.tickets.filter((t) => t.state === "called");
   $("ov-tv-serving").textContent = called.length > 0
-    ? called.slice(0, 2).map((t) => `#${t.number} ${t.shortName} → ${t.stationName}`).join("  •  ")
-    : "Windows open";
+    ? called.slice(0, 2).map((t) => `${t.shortName} — Please come to the counter`).join("  •  ")
+    : "Counter open";
   const wCount = engine.getWaitingTickets().length;
   $("ov-tv-waiting").textContent = wCount === 1 ? "1 customer waiting" : `${wCount} customers waiting`;
 
@@ -922,7 +922,7 @@ function renderTechView() {
       const pos = engine.getTicketPosition(activeTk.id);
       if (activeTk.state === "booked") stateBadge = `<span class="badge badge-blue">#${activeTk.number} Booked</span>`;
       else if (activeTk.state === "waiting") stateBadge = `<span class="badge badge-amber">#${activeTk.number} Wait #${pos}</span>`;
-      else if (activeTk.state === "called") stateBadge = `<span class="badge badge-green">#${activeTk.number} → ${activeTk.stationName}</span>`;
+      else if (activeTk.state === "called") stateBadge = `<span class="badge badge-green">#${activeTk.number} → Counter</span>`;
       else if (activeTk.state === "missed") stateBadge = `<span class="badge badge-red">#${activeTk.number} Missed</span>`;
     } else if (openTk?.state === "done") stateBadge = `<span class="badge badge-green">#${openTk.number} Done</span>`;
     else if (openTk?.state === "left") stateBadge = `<span class="badge">Left Line</span>`;
@@ -1074,7 +1074,7 @@ function renderTechView() {
   // Active Queue
   const line = engine.getLineTickets();
   const called = engine.tickets.filter((t) => t.state === "called");
-  $("queue-summary-badge").textContent = `${line.length} waiting • ${called.length} at window`;
+  $("queue-summary-badge").textContent = `${line.length} waiting • ${called.length} at counter`;
   const list = $("case-list");
   list.innerHTML = engine.tickets.length ? "" : `<div class="empty-state">Queue is empty.</div>`;
   for (const t of [...engine.tickets].reverse()) {
@@ -1082,7 +1082,7 @@ function renderTechView() {
     const badgeMap = {
       booked: ["Booked (Online)", "badge-blue"],
       waiting: [t.priority > 0 ? `#${pos} Waiting (Priority!)` : `#${pos} Waiting`, "badge-amber"],
-      called: [`At ${t.stationName}`, "badge-green"],
+      called: [`Called to Counter (${t.stationName})`, "badge-green"],
       missed: ["Missed (Reply HERE)", "badge-red"],
       done: ["Done", "badge-green"],
       left: ["Left Line", ""],

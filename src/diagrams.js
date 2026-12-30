@@ -9,7 +9,7 @@
  * (data-action, data-eq, data-ov-jump, data-jump) with zero tiny text or horizontal overflow.
  */
 
-import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=9";
+import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=10";
 
 function esc(s) {
   return String(s)
@@ -100,8 +100,8 @@ export function renderIntakeDiagram(container, engine, mode, handlers = {}) {
       <g class="svg-node" data-jump="#zone-agents">
         <rect x="940" y="48" width="166" height="108" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
         <text x="1023" y="74" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6ee7b7">STAGE 2</text>
-        <text x="1023" y="98" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Counter Windows</text>
-        <text x="1023" y="120" text-anchor="middle" font-size="11.5" font-weight="700" fill="#a7f3d0">${atWindow} at window now</text>
+        <text x="1023" y="98" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Service Counter</text>
+        <text x="1023" y="120" text-anchor="middle" font-size="11.5" font-weight="700" fill="#a7f3d0">${atWindow} at counter now</text>
         <text x="1023" y="142" text-anchor="middle" font-size="10" fill="#6ee7b7">Jump to Stage 2 ↓</text>
       </g>
     </svg>
@@ -135,8 +135,8 @@ export function renderIntakeDiagram(container, engine, mode, handlers = {}) {
         </button>
         <button type="button" class="diag-card diag-card-emerald-dark" data-jump="#zone-agents">
           <span class="diag-kicker diag-kicker-mint">STAGE 2</span>
-          <strong>Counter Windows</strong>
-          <span>${atWindow} at window now • Jump to Stage 2 ↓</span>
+          <strong>Service Counter</strong>
+          <span>${atWindow} at counter now • Jump to Stage 2 ↓</span>
         </button>
       </div>
     </div>
@@ -356,8 +356,8 @@ export function renderProcessingDiagram(container, engine, mode, handlers = {}) 
   }).join("");
 
   const tvLine = called.length > 0
-    ? called.slice(0, 2).map((t) => `#${t.number} → ${t.stationName}`).join("  |  ")
-    : "Windows Open — Check In at Kiosk";
+    ? called.slice(0, 2).map((t) => `${t.shortName} (#${t.number}) — Come to counter`).join("  |  ")
+    : "Counter Open — Check In at Kiosk";
 
   container.innerHTML = `
     <svg class="flow-svg" viewBox="0 0 1120 220" role="img" aria-label="Counter staff processing, TV, wall dial, and printer diagram">
