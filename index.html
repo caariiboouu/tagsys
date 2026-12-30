@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Broadway Tag Agency — System Demonstration</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232563eb'/><text x='16' y='21' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='14'>OK</text></svg>">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body class="view-overview">
   <!-- TOP HEADER WITH CLEAR VIEW SWITCH -->
@@ -42,27 +42,28 @@
     <!-- Plain Hero Summary -->
     <section class="ov-hero">
       <div class="ov-hero-text">
-        <h2>Two office tools that work on their own, or together</h2>
-        <p>Your current office phone number <strong>(405) 341-1400</strong> stays the same. <strong>Tool A</strong> runs your lobby line, wait sign, and text messages. <strong>Tool B</strong> is a separate form table for Oklahoma title paperwork. You can use either tool alone, or connect them.</p>
+        <h2>Three office tools that work on their own, or together</h2>
+        <p>Your current office phone number <strong>(405) 341-1400</strong> stays the same. <strong>Tool A</strong> runs your lobby line and wait sign. <strong>Tool B</strong> is a separate form table for Oklahoma title paperwork. <strong>Tool C</strong> is a separate texting and yearly tag reminder service. Use any one tool alone, or connect them.</p>
       </div>
       <div class="ov-hero-actions">
-        <a href="#ov-tool-lobby" class="btn btn-primary ov-btn-lg" style="text-decoration:none;">Tool A: Lobby line &amp; texts</a>
-        <a href="#ov-tablet-section" class="btn ov-btn-lg" style="text-decoration:none;border-color:#059669;color:#047857;background:#ecfdf5;">Tool B: Form table (standalone)</a>
+        <a href="#ov-tool-lobby" class="btn btn-primary ov-btn-lg" style="text-decoration:none;">Tool A: Lobby line</a>
+        <a href="#ov-tablet-section" class="btn ov-btn-lg" style="text-decoration:none;border-color:#059669;color:#047857;background:#ecfdf5;">Tool B: Form table</a>
+        <a href="#ov-sms-section" class="btn ov-btn-lg" style="text-decoration:none;border-color:#7c3aed;color:#6d28d9;background:#f5f3ff;">Tool C: Texting &amp; reminders</a>
       </div>
     </section>
 
-    <!-- TOOL A: LOBBY LINE, WAIT DIAL & TEXT MESSAGES (4 CLEAR STEPS) -->
+    <!-- TOOL A: LOBBY LINE, CLERK CALL PADS & WAIT DIAL (STANDALONE — NO TEXTS OR FORMS NEEDED) -->
     <section class="ov-section ov-section-blue" id="ov-tool-lobby">
       <div class="ov-tool-banner">
         <div>
-          <span class="zone-tag zone-tag-blue">TOOL A • LOBBY LINE &amp; TEXTS</span>
-          <h2 style="margin:6px 0 4px;">Lobby line, clerk call pads, wait dial, and text messages</h2>
-          <p class="ov-sub-p">Works on its own without the form table. Customers check in, watch the lobby TV, and get text messages from (405) 341-1400.</p>
+          <span class="zone-tag zone-tag-blue">TOOL A • LOBBY LINE &amp; WAIT SIGN</span>
+          <h2 style="margin:6px 0 4px;">Lobby line, clerk call pads, and wait dial</h2>
+          <p class="ov-sub-p">Works on its own without text messages or the form table. Customers check in, watch the lobby TV, and hear a chime when a clerk calls their number. If you also use Tool C, customers can choose to get text alerts too.</p>
         </div>
-        <button type="button" class="btn btn-primary" id="ov-play-all">▶ Play all 4 steps</button>
+        <button type="button" class="btn btn-primary" id="ov-play-all">▶ Play all 3 steps</button>
       </div>
 
-      <div class="ov-step-bar ov-step-bar-4" role="tablist" aria-label="Four steps of the lobby line system">
+      <div class="ov-step-bar ov-step-bar-3" role="tablist" aria-label="Three steps of the lobby line system">
         <button type="button" class="ov-step-btn active" data-ov-step="1">
           <span class="ov-step-num">1</span>
           <span>Customer checks in</span>
@@ -75,30 +76,15 @@
           <span class="ov-step-num">3</span>
           <span>Staff sets wait time</span>
         </button>
-        <button type="button" class="ov-step-btn" data-ov-step="4">
-          <span class="ov-step-num">4</span>
-          <span>Yearly tag reminder</span>
-        </button>
       </div>
 
       <!-- Focused Visual Story Diagram + Plain ASD-STE100 Explanation -->
-      <div class="ov-story-grid">
-        <div class="ov-story-left">
-          <div class="ov-explain" id="ov-step-explain">
-            <h3 id="ov-step-title">Step 1: Customer checks in</h3>
-            <p id="ov-step-body">A walk-in customer taps the check-in stand in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.</p>
-          </div>
-          <div id="ov-diagram-flow" class="ov-diagram-box"></div>
+      <div class="ov-story-single">
+        <div class="ov-explain" id="ov-step-explain">
+          <h3 id="ov-step-title">Step 1: Customer checks in</h3>
+          <p id="ov-step-body">A walk-in customer taps the check-in stand in the lobby. The system gives the customer a ticket number and puts them in line. No phone or text message is needed.</p>
         </div>
-
-        <!-- Clean Customer Phone Preview (2 Simple Phones, Zero Clutter) -->
-        <div class="ov-story-right">
-          <div class="ov-phones-head">
-            <h3>What the customer sees on their phone</h3>
-            <span class="badge badge-blue">Texts from (405) 341-1400</span>
-          </div>
-          <div id="ov-phones-pair" class="ov-phones-pair"></div>
-        </div>
+        <div id="ov-diagram-flow" class="ov-diagram-box"></div>
       </div>
 
       <!-- Try the 2 Simple Staff Tools inside Tool A -->
@@ -108,7 +94,7 @@
           <div class="ov-tool-top">
             <div>
               <h3>Clerk call pad at each window</h3>
-              <p>Press <strong>Call next customer</strong>. The lobby TV chimes and shows the window number. The customer gets a text message.</p>
+              <p>Press <strong>Call next customer</strong>. The lobby TV chimes and shows the window number right away.</p>
             </div>
           </div>
 
@@ -181,6 +167,21 @@
       <div id="ov-form-tablet-mount"></div>
     </section>
 
+    <!-- TOOL C: SMS TEXTING & YEARLY TAG REMINDERS (COMPLETELY SEPARATE — WORKS WITHOUT LOBBY OR FORMS) -->
+    <section class="ov-section ov-section-purple" id="ov-sms-section">
+      <div class="ov-tool-banner">
+        <div>
+          <span class="zone-tag zone-tag-purple">TOOL C • TEXTING &amp; TAG REMINDERS (STANDALONE)</span>
+          <h2 style="margin:6px 0 4px;">Text messages and yearly tag reminders — works on its own</h2>
+          <p class="ov-sub-p">This texting service works apart from the lobby line and the form table. It sends texts from your current phone number <strong>(405) 341-1400</strong>, while voice calls keep ringing your Cox desk phones. Customers sign up on a web form, or a tag clerk opts them in at the counter with their permission.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="ov-btn-send-rem" style="background:#7c3aed;border-color:#7c3aed;">Send due reminders now</button>
+      </div>
+
+      <div id="ov-diagram-sms" class="ov-diagram-box" style="margin-bottom:16px;"></div>
+      <div id="ov-sms-module-mount"></div>
+    </section>
+
     <!-- Privacy & Equipment (Plain ASD-STE100 — grouped by tool!) -->
     <section class="ov-section">
       <div class="ov-section-head">
@@ -232,6 +233,12 @@
               <td>~$175 per tablet</td>
             </tr>
             <tr>
+              <td><span class="badge badge-purple">Tool C: Texting</span></td>
+              <td><strong>Texting &amp; yearly tag reminders</strong></td>
+              <td>Separate texting tool on (405) 341-1400 with web signup and counter clerk opt-in. Works with or without Tool A and Tool B.</td>
+              <td>~$15–$25/mo + ~1¢/text</td>
+            </tr>
+            <tr>
               <td><span class="badge">Keep Yours</span></td>
               <td><strong>Your current Cox phones &amp; counter printer</strong></td>
               <td>Keep the desk phones and laser printer that you use now.</td>
@@ -263,7 +270,9 @@
         <span class="flow-sep">→</span>
         <a href="#zone-agents" class="flow-pill flow-pill-green">2. Counter Processing</a>
         <span class="flow-sep">|</span>
-        <a href="#zone-formtable" class="flow-pill flow-pill-teal">Form Table (Standalone)</a>
+        <a href="#zone-formtable" class="flow-pill flow-pill-teal">Form Table</a>
+        <span class="flow-sep">|</span>
+        <a href="#zone-sms" class="flow-pill flow-pill-violet">SMS &amp; Reminders</a>
         <span class="flow-sep">|</span>
         <a href="#zone-system" class="flow-pill flow-pill-purple">3. Infrastructure</a>
       </nav>
@@ -381,6 +390,29 @@
         <div id="tech-form-tablet-mount"></div>
       </section>
 
+      <!-- STANDALONE MODULE: SMS TEXTING & TAG RENEWAL REMINDERS (Works apart from Lobby & Forms!) -->
+      <section id="zone-sms" class="zone zone-sms">
+        <div class="zone-header">
+          <div class="zone-header-left">
+            <span class="zone-tag zone-tag-violet">STANDALONE MODULE • SMS &amp; REMINDERS</span>
+            <div>
+              <h2>SMS Texting &amp; Tag Renewal Reminders — Public Web Form (/remind) &amp; Staff Counter Opt-In</h2>
+              <p class="zone-desc">Runs completely independently on the Edge on (405) 341-1400 (Cox Voice untouched). Works even without the Lobby Line, Form Table, or Box. Supports customer self-signup (/remind), tag employee counter opt-in with logged consent, optional post-forms offer (/reminder), 30-day advance scheduling (9:00–20:00 CT), +12m annual roll, and automatic STOP/HELP enforcement.</p>
+            </div>
+          </div>
+          <div class="zone-header-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-sms-send-due" style="background:#7c3aed;border-color:#7c3aed;">Send Due Reminders Now</button>
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-caption">Standalone SMS &amp; Reminder Pipeline (/remind + Staff Counter Opt-In + Optional /reminder → Edge Scheduler → Customer Phone)</div>
+          <div id="diagram-sms" class="diagram-wrap"></div>
+        </div>
+
+        <div id="tech-sms-module-mount"></div>
+      </section>
+
       <!-- ZONE 3: SYSTEM COMPONENTS -->
       <section id="zone-system" class="zone zone-system">
         <div class="zone-header">
@@ -471,6 +503,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/app.js?v=7"></script>
+  <script type="module" src="src/app.js?v=8"></script>
 </body>
 </html>

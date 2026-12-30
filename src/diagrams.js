@@ -10,7 +10,7 @@
  * cleanly between "overview" (plain English) and "tech" (technical protocols).
  */
 
-import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=7";
+import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=8";
 
 function esc(s) {
   return String(s)
@@ -65,14 +65,14 @@ export function renderIntakeDiagram(container, engine, mode, handlers = {}) {
         <text x="26" y="171" font-size="10.5" fill="#475569">${booked} booked • Edge→Box join.request</text>
       </g>
 
-      <!-- Node 2: Box Ticket + Edge SMS -->
+      <!-- Node 2: Box Line Engine (Optional Edge SMS Bridge) -->
       <g class="svg-node" data-eq="mini_pc">
         <rect x="356" y="24" width="248" height="156" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-        <text x="372" y="48" font-size="11" font-weight="800" fill="#38bdf8">BOX LINE + EDGE SMS</text>
-        <text x="372" y="70" font-size="14" font-weight="800" fill="#ffffff">(405) 341-1400</text>
-        <text x="372" y="92" font-size="11" fill="#cbd5e1">• DEFAULT_WORDS.joined + /t/:token</text>
-        <text x="372" y="110" font-size="11" fill="#cbd5e1">• Auto 3rd / 2nd / called / missed</text>
-        <text x="372" y="128" font-size="11" fill="#cbd5e1">• parseReply(): HERE / LEAVE / STOP</text>
+        <text x="372" y="48" font-size="11" font-weight="800" fill="#38bdf8">BOX LINE ENGINE</text>
+        <text x="372" y="70" font-size="14" font-weight="800" fill="#ffffff">Lobby Queue &amp; TV</text>
+        <text x="372" y="92" font-size="11" fill="#cbd5e1">• Works offline with TV + chime</text>
+        <text x="372" y="110" font-size="11" fill="#cbd5e1">• Optional: link to SMS Tool C</text>
+        <text x="372" y="128" font-size="11" fill="#cbd5e1">• Optional: link to Form Table B</text>
         <rect x="372" y="142" width="216" height="24" rx="6" fill="#1e3a8a"/>
         <text x="480" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#bfdbfe">${smsTotal} SMS processed ($${engine.edgeStats.estimatedCostUsd.toFixed(3)})</text>
       </g>
@@ -83,7 +83,7 @@ export function renderIntakeDiagram(container, engine, mode, handlers = {}) {
         <text x="682" y="71" font-size="10.5" font-weight="800" fill="#475569">LOBBY QUEUE (waiting)</text>
         <text x="682" y="96" font-size="14" font-weight="800" fill="#0f172a">${waiting} Waiting in Lobby</text>
         <text x="682" y="117" font-size="10.5" fill="#475569">priority DESC, sortAt ASC</text>
-        <text x="682" y="137" font-size="10" fill="#059669">Works with or without Form Table</text>
+        <text x="682" y="137" font-size="10" fill="#059669">Independent of Forms &amp; SMS</text>
       </g>
 
       <!-- Node 4: Handoff to Counter -->
@@ -156,6 +156,77 @@ export function renderFormTableDiagram(container, engine, mode, handlers = {}) {
       <!-- Optional Link Banner -->
       <rect x="210" y="138" width="544" height="36" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3"/>
       <text x="482" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${isOv ? "Optional connection: If you also use the Lobby Line, a customer can enter their kiosk code to attach forms to their ticket." : "Optional bridge: Enter a 6-char kiosk code on /start to mark forms: in progress → printed on Clerk ESP32 stations."}</text>
+    </svg>
+  `;
+
+  container.querySelectorAll("[data-eq]").forEach((el) => {
+    el.addEventListener("click", () => handlers.onInspectEquipment?.(el.dataset.eq));
+  });
+}
+
+/**
+ * DIAGRAM 1C — STANDALONE SMS TEXTING & TAG REMINDER SYSTEM (Works apart from Lobby Line & Form Table!)
+ */
+export function renderSmsSystemDiagram(container, engine, mode, handlers = {}) {
+  const isOv = mode === "overview";
+  const activeRem = engine.reminders.filter((r) => !r.stoppedAt && !engine.isStopped(r.mobile)).length;
+  const stoppedCnt = engine.stoppedMobiles.size;
+  const smsTotal = engine.edgeStats.inboundCount + engine.edgeStats.outboundCount;
+
+  container.innerHTML = `
+    <svg class="flow-svg" viewBox="0 0 1120 225" role="img" aria-label="Standalone SMS texting and yearly tag reminder diagram">
+      <defs>
+        <marker id="arr-sms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+        </marker>
+      </defs>
+
+      <!-- Connecting arrows from 3 opt-in paths into SMS & Reminder Engine -->
+      <path d="M 314 42 C 354 42, 354 78, 394 78" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arr-sms)"/>
+      <path d="M 314 102 L 394 102" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arr-sms)"/>
+      <path d="M 314 156 C 354 156, 354 128, 394 128" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-sms)"/>
+
+      <!-- Arrow from SMS Engine to Customer Phones -->
+      <path d="M 730 100 L 792 100" fill="none" stroke="#7c3aed" stroke-width="2.6" marker-end="url(#arr-sms)"/>
+
+      <!-- Dashed link down to optional Lobby Line connection -->
+      <path d="M 562 172 L 562 186" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 3"/>
+
+      <!-- Left: 3 Opt-In Paths -->
+      <rect x="14" y="14" width="298" height="54" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+      <text x="28" y="34" font-size="10.5" font-weight="800" fill="#6d28d9">${isOv ? "1. CUSTOMER SELF-SIGNUP WEB FORM" : "1. PUBLIC WEB FORM (/remind)"}</text>
+      <text x="28" y="54" font-size="11.5" fill="#334155">${isOv ? "Customer scans QR or visits site • Checks box" : "Standalone Edge form • Works if Box is offline"}</text>
+
+      <rect x="14" y="75" width="298" height="54" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-width="2"/>
+      <text x="28" y="95" font-size="10.5" font-weight="800" fill="#6d28d9">${isOv ? "2. TAG EMPLOYEE COUNTER OPT-IN" : "2. STAFF COUNTER OPT-IN (source: counter)"}</text>
+      <text x="28" y="115" font-size="11.5" fill="#334155">${isOv ? "Clerk enters number &amp; month with permission" : "Staff records explicit consent • Logs clerk + version"}</text>
+
+      <rect x="14" y="136" width="298" height="44" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3"/>
+      <text x="28" y="154" font-size="10" font-weight="800" fill="#475569">${isOv ? "OPTIONAL: AFTER FORM TABLE (TOOL B)" : "OPTIONAL: POST-FORMS (POST /reminder)"}</text>
+      <text x="28" y="170" font-size="10.5" fill="#64748b">${isOv ? "Offers reminder after printing title forms" : "Box→Edge reminder.add (Box keeps zero copy)"}</text>
+
+      <!-- Center: Edge SMS & Reminder Service -->
+      <rect x="398" y="16" width="328" height="156" rx="12" fill="#0f172a" stroke="#a855f7" stroke-width="2.2"/>
+      <text x="414" y="38" font-size="11" font-weight="800" fill="#c084fc">${isOv ? "TEXTING &amp; REMINDER SERVICE (405) 341-1400" : "EDGE SMS &amp; REMINDER ENGINE (405) 341-1400"}</text>
+      <text x="414" y="60" font-size="13.5" font-weight="800" fill="#ffffff">${activeRem} Active Reminder(s) • ${stoppedCnt} Stopped</text>
+      <text x="414" y="82" font-size="11" fill="#e2e8f0">${isOv ? "• Keeps only 3 items: phone, month, car name" : "• 3 fields only + consents table (max 5/number)"}</text>
+      <text x="414" y="100" font-size="11" fill="#e2e8f0">${isOv ? "• Sends 30 days early (9 AM – 8 PM local)" : "• Scheduler every 10m (30d ahead, 9:00–20:00 CT)"}</text>
+      <text x="414" y="118" font-size="11" fill="#e2e8f0">${isOv ? "• Honors STOP and HELP automatically" : "• parseReply(): STOP halts all • Hosted SMS LOA"}</text>
+      <rect x="414" y="132" width="296" height="26" rx="6" fill="#3b0764"/>
+      <text x="562" y="149" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e9d5ff">${isOv ? `Cox desk voice calls stay unchanged • ${smsTotal} texts sent` : `Cox Voice untouched • ${smsTotal} SMS ($${engine.edgeStats.estimatedCostUsd.toFixed(3)})`}</text>
+
+      <!-- Right: Customer Phones -->
+      <rect x="796" y="24" width="310" height="140" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="2.2"/>
+      <text x="812" y="47" font-size="11" font-weight="800" fill="#6d28d9">${isOv ? "CUSTOMER PHONE" : "CUSTOMER MOBILE (A2P 10DLC)"}</text>
+      <text x="812" y="70" font-size="13.5" font-weight="800" fill="#0f172a">${isOv ? "One text each year before tag expires" : "Annual Reminder + Two-Way Replies"}</text>
+      <text x="812" y="92" font-size="11" fill="#475569">${isOv ? "• Moves ahead 12 months after each text" : "• Auto-rolls month +12m until STOP"}</text>
+      <text x="812" y="110" font-size="11" fill="#475569">${isOv ? "• Customer replies STOP at any time" : "• STOP / UNSUBSCRIBE / QUIT → stops table"}</text>
+      <text x="812" y="128" font-size="11" fill="#475569">${isOv ? "• Customer replies HELP for office info" : "• HELP / INFO → fixed carrier-required reply"}</text>
+      <text x="812" y="149" font-size="10.5" font-weight="700" fill="#7c3aed">${isOv ? "Works 100% without Lobby Line or Form Table" : "Zero dependency on Lobby Line or Box"}</text>
+
+      <!-- Bottom Optional Bridge -->
+      <rect x="56" y="186" width="1008" height="30" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="560" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${isOv ? "Optional connection: If you also use Tool A (Lobby Line), this same phone number can send turn alerts." : "Optional bridge: If Tool A (Lobby Line) is enabled, Edge also sends line alerts (joined/3rd/2nd/called/missed) using separate LINE_CONSENT."}</text>
     </svg>
   `;
 
@@ -378,19 +449,18 @@ export function getEquipmentInfo(id, mode) {
 }
 
 /**
- * OVERVIEW DIAGRAM A — Ultra-clean ASD-STE100 4-Step Lobby Line Flow (separate from Form Table!)
+ * OVERVIEW DIAGRAM A — Ultra-clean ASD-STE100 3-Step Lobby Line Flow (independent of Form Table AND SMS!)
  */
 export function renderOverviewFlowDiagram(container, activeStep, engine) {
   const steps = [
-    { n: 1, title: "1. Check in", sub: "Lobby stand or website", x: 18 },
-    { n: 2, title: "2. Call next", sub: "TV chimes + text", x: 208 },
-    { n: 3, title: "3. Set wait", sub: "Wall dial + sign", x: 398 },
-    { n: 4, title: "4. Remind", sub: "Yearly tag text", x: 588 },
+    { n: 1, title: "1. Check in", sub: "Lobby stand (ticket #)", x: 36 },
+    { n: 2, title: "2. Call next", sub: "Counter pad + TV chime", x: 274 },
+    { n: 3, title: "3. Set wait", sub: "Wall dial + front sign", x: 512 },
   ];
 
-  const arrows = [0, 1, 2].map((i) => {
-    const x1 = steps[i].x + 162;
-    const x2 = steps[i + 1].x - 4;
+  const arrows = [0, 1].map((i) => {
+    const x1 = steps[i].x + 200;
+    const x2 = steps[i + 1].x - 6;
     const lit = i + 1 < activeStep;
     return `<line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="${lit ? "#059669" : "#94a3b8"}" stroke-width="2.5" marker-end="url(#ov-arr)"/>`;
   }).join("");
@@ -404,18 +474,18 @@ export function renderOverviewFlowDiagram(container, activeStep, engine) {
     const subFg = isCurrent ? "#dbeafe" : "#475569";
     return `
       <g class="svg-node" data-ov-jump="${s.n}">
-        <rect x="${s.x}" y="22" width="160" height="80" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${isCurrent ? 3 : 2}"/>
-        <text x="${s.x + 80}" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="${fg}">${s.title}</text>
-        <text x="${s.x + 80}" y="76" text-anchor="middle" font-size="11.5" fill="${subFg}">${s.sub}</text>
+        <rect x="${s.x}" y="22" width="198" height="80" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${isCurrent ? 3 : 2}"/>
+        <text x="${s.x + 99}" y="54" text-anchor="middle" font-size="14.5" font-weight="800" fill="${fg}">${s.title}</text>
+        <text x="${s.x + 99}" y="76" text-anchor="middle" font-size="11.5" fill="${subFg}">${s.sub}</text>
       </g>
     `;
   }).join("");
 
   const pub = engine.getPublicWait();
-  const statusLine = `Lobby line now: ${engine.getWaitingTickets().length} waiting  •  Wait time: ${pub ? pub.text : "Closed"}  •  ${engine.edgeStats.inboundCount + engine.edgeStats.outboundCount} text messages sent`;
+  const statusLine = `Lobby line now: ${engine.getWaitingTickets().length} waiting  •  Wait time: ${pub ? pub.text : "Closed"}  •  Works on its own (optional link to Tool C for texts)`;
 
   container.innerHTML = `
-    <svg class="flow-svg" viewBox="0 0 770 140" role="img" aria-label="Four steps of the lobby line and text system">
+    <svg class="flow-svg" viewBox="0 0 750 140" role="img" aria-label="Three steps of the lobby line and wait system">
       <defs>
         <marker id="ov-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
           <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
@@ -423,7 +493,7 @@ export function renderOverviewFlowDiagram(container, activeStep, engine) {
       </defs>
       ${arrows}
       ${nodes}
-      <text x="385" y="126" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">${esc(statusLine)}</text>
+      <text x="375" y="126" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">${esc(statusLine)}</text>
     </svg>
   `;
 }

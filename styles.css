@@ -72,13 +72,16 @@ body.view-tech .ov-only { display: none !important; }
 }
 .ov-section-blue { border-color: #93c5fd; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 90px); }
 .ov-section-green { border-color: #6ee7b7; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 90px); }
+.ov-section-purple { border-color: #c4b5fd; background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 90px); }
 .ov-tool-banner {
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
 }
 .ov-tool-banner h2 { font-size: 20px; font-weight: 800; }
 .ov-sub-p { margin: 0; font-size: 14px; color: #334155; max-width: 780px; line-height: 1.5; }
-.ov-step-bar-4 { grid-template-columns: repeat(4, 1fr); }
+.ov-step-bar-3 { grid-template-columns: repeat(3, 1fr) !important; }
+.ov-step-bar-4 { grid-template-columns: repeat(4, 1fr) !important; }
+.ov-story-single { display: flex; flex-direction: column; gap: 12px; }
 
 .ov-section-head { margin-bottom: 16px; }
 .ov-section-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 800; }
@@ -696,4 +699,210 @@ body.view-tech .ov-only { display: none !important; }
 }
 @media (max-width: 680px) {
   .phones-grid { grid-template-columns: 1fr; }
+}
+
+/* Standalone SMS & Tag Reminders Module */
+.flow-pill-violet { background: #f5f3ff; color: #6d28d9; border-color: #c4b5fd; }
+.zone-sms { border-color: #c4b5fd; background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 78px); }
+.zone-tag-violet { background: #6d28d9; }
+
+.sms-mod-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.sms-panel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.sms-tabs {
+  display: flex;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--line);
+  padding: 6px;
+  gap: 6px;
+}
+.sms-tab-btn {
+  flex: 1;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sms-tab-btn:hover { background: #f1f5f9; color: var(--ink); }
+.sms-tab-btn.active { background: #7c3aed; color: #ffffff; border-color: #6d28d9; }
+
+.sms-form-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.sms-form-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sms-form-head h3 { margin: 0 0 3px; font-size: 15.5px; color: var(--ink); }
+.sms-form-head p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.sms-field { display: flex; flex-direction: column; gap: 4px; }
+.sms-field label { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.sms-field input[type="text"],
+.sms-field select {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  background: #ffffff;
+  color: var(--ink);
+}
+.sms-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sms-consent-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #faf5ff;
+  border: 1px solid #ddd6fe;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #1e293b;
+  cursor: pointer;
+}
+.sms-consent-box input { margin-top: 3px; transform: scale(1.15); cursor: pointer; }
+.sms-field-err { font-size: 12px; font-weight: 700; color: #dc2626; }
+.sms-feedback-ok {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.sms-qr-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sms-qr-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sms-right-col { display: flex; flex-direction: column; gap: 12px; }
+.sms-rem-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--line);
+}
+.sms-rem-head h3 { margin: 0; font-size: 13.5px; }
+.sms-rem-rows { display: flex; flex-direction: column; max-height: 195px; overflow-y: auto; }
+.sms-rem-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+.sms-rem-row:hover { background: #f8fafc; }
+.sms-rem-row.selected { background: #f5f3ff; box-shadow: inset 3px 0 0 #7c3aed; }
+.sms-rem-row.stopped { background: #fef2f2; }
+.sms-rem-row-main strong { display: block; font-size: 13px; color: var(--ink); }
+.sms-rem-row-main span { display: block; font-size: 11.5px; color: var(--muted); }
+.sms-rem-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+.sms-phone-shell {
+  border: 2px solid #1e293b;
+  border-radius: 16px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.sms-phone-top {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+.sms-phone-msgs {
+  padding: 10px 12px;
+  min-height: 115px;
+  max-height: 185px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: #f8fafc;
+}
+.sms-phone-controls {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line-soft);
+  background: #ffffff;
+  flex-wrap: wrap;
+}
+.sms-phone-controls input {
+  flex: 1;
+  min-width: 110px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.sms-consent-log {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 115px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 10.5px;
+  background: #0f172a;
+  color: #cbd5e1;
+}
+.sms-consent-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(148,163,184,0.16); padding-bottom: 3px; }
+@media (max-width: 980px) {
+  .sms-mod-grid { grid-template-columns: 1fr; }
+  .sms-field-row { grid-template-columns: 1fr; }
+  .ov-step-bar-3 { grid-template-columns: 1fr !important; }
 }

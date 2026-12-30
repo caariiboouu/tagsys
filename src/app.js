@@ -8,12 +8,16 @@
  */
 
 import {
+  AGENCY_CONFIG,
   AgencyEngine,
   EQUIPMENT_CATALOG,
   POSTED_LIMIT_MS,
+  REMINDER_CONSENT,
+  fillWords,
+  formatMobileDisplay,
   remainingText,
   signLines,
-} from "./agency-engine.js?v=7";
+} from "./agency-engine.js?v=8";
 import {
   getEquipmentInfo,
   renderFormTableDiagram,
@@ -21,8 +25,9 @@ import {
   renderOverviewFlowDiagram,
   renderOverviewPrivacyDiagram,
   renderProcessingDiagram,
+  renderSmsSystemDiagram,
   renderSystemDiagram,
-} from "./diagrams.js?v=7";
+} from "./diagrams.js?v=8";
 
 const engine = new AgencyEngine();
 const $ = (id) => document.getElementById(id);
@@ -43,22 +48,31 @@ const tabletState = {
   reminderSaved: false,
 };
 
+// Shared state for the standalone SMS & Tag Reminders module (/remind + Staff Counter Opt-In)
+const smsUiState = {
+  tab: "web", // "web" | "staff"
+  selectedMobile: "+14055550134",
+  mobileInput: "",
+  monthInput: "",
+  labelInput: "",
+  staffName: "Heather",
+  consentChecked: false,
+  problems: {},
+  successMsg: "",
+};
+
 const OV_STEPS = {
   1: {
     title: "Step 1: Customer checks in",
-    body: "A walk-in customer taps the check-in stand in the lobby. A customer at home joins the line on your website. The system gives each customer a number and sends a text message from (405) 341-1400.",
+    body: "A walk-in customer taps the check-in stand in the lobby. The system gives the customer a ticket number and puts them in line. No phone or text message is needed.",
   },
   2: {
     title: "Step 2: Clerk calls the next customer",
-    body: "A clerk presses Call next on the counter pad. The lobby TV chimes and shows the ticket number and window. The customer phone gets a text message. If a customer stepped out, the customer can text HERE to return to the front of the line.",
+    body: "A clerk presses Call next on the counter pad. The lobby TV chimes and shows the ticket number and window number right away. If you also connect Tool C, the customer can choose to get a text message too.",
   },
   3: {
     title: "Step 3: Staff sets the wait time",
-    body: "Staff turns the wall dial to choose the wait time in 5-minute steps. One press updates the lobby TV, the front window sign, and the website at one time. After 2 hours, the light ring turns amber to remind staff to confirm the wait.",
-  },
-  4: {
-    title: "Step 4: System sends a yearly tag reminder",
-    body: "Customers can ask for one text message 30 days before their tag expires next year. The system sends reminders only during daytime hours. If a customer texts STOP, the system stops all text messages at once.",
+    body: "Staff turns the wall dial to choose the wait time in 5-minute steps. One press updates the lobby TV, the front window sign, and the website at one time. After 2 hours, the light ring turns amber to remind staff to confirm it.",
   },
 };
 
@@ -84,7 +98,7 @@ function clearAutoPlay() {
   autoPlayTimers.forEach((t) => clearTimeout(t));
   autoPlayTimers = [];
   if ($("sc-autoplay")) $("sc-autoplay").textContent = "▶ Auto-Play Full Flow";
-  if ($("ov-play-all")) $("ov-play-all").textContent = "▶ Play all 4 steps";
+  if ($("ov-play-all")) $("ov-play-all").textContent = "▶ Play all 3 steps";
 }
 
 function scheduleStep(delayMs, fn) {
@@ -433,10 +447,12 @@ function renderFormTablet(mountEl, mode) {
       if (linkedTk) {
         engine.addReminderFromBox(linkedTk.customerId, engine.currentNextMonthYm(), label, "forms");
       } else {
-        engine.printStandaloneForms(tabletState.flowLabel, {
-          mobile: "+14055550177",
+        engine.addReminderSignup({
+          mobileRaw: "+14055550177",
           month: engine.currentNextMonthYm(),
           label,
+          consentChecked: true,
+          source: "forms",
         });
       }
       tabletState.reminderSaved = true;
@@ -458,6 +474,296 @@ function renderFormTablet(mountEl, mode) {
 }
 
 // ============================================================================
+// STANDALONE SMS TEXTING & TAG REMINDER MODULE (Overview & Technical View)
+// Supports Customer Self-Signup Web Form (/remind) + Tag Employee Counter Opt-In
+// + Live Reminder Scheduler + Standalone Phone Preview (STOP / HELP)
+// ============================================================================
+function renderSmsModule(mountEl, mode, forceFormRebuild = false) {
+  if (!mountEl) return;
+  const isOv = mode === "overview";
+  const months = engine.getNextMonths(12);
+  if (!smsUiState.monthInput) smsUiState.monthInput = engine.currentNextMonthYm();
+
+  const needsFullBuild = forceFormRebuild || mountEl.dataset.smsMode !== mode || !mountEl.querySelector("[data-sms-left]");
+  if (needsFullBuild) {
+    mountEl.dataset.smsMode = mode;
+    mountEl.innerHTML = `
+      <div class="sms-mod-grid">
+        <div class="sms-panel" data-sms-left></div>
+        <div class="sms-right-col" data-sms-right></div>
+      </div>
+    `;
+  }
+
+  const leftEl = mountEl.querySelector("[data-sms-left]");
+  const rightEl = mountEl.querySelector("[data-sms-right]");
+
+  if (needsFullBuild || mountEl.dataset.smsTab !== smsUiState.tab) {
+    mountEl.dataset.smsTab = smsUiState.tab;
+    const isStaff = smsUiState.tab === "staff";
+    const consentText = isStaff
+      ? (isOv
+          ? `The customer asked for yearly tag reminders and agreed to get text messages from ${AGENCY_CONFIG.phone}. They can reply STOP at any time.`
+          : `Explicit customer opt-in recorded (${REMINDER_CONSENT.version}, source: 'counter') — 1 text/year 30d early from ${AGENCY_CONFIG.phone}. Reply STOP to stop.`)
+      : fillWords(REMINDER_CONSENT.words, { agency: AGENCY_CONFIG.name });
+
+    const monthOpts = months.map((m) =>
+      `<option value="${m.value}" ${smsUiState.monthInput === m.value ? "selected" : ""}>${m.text}</option>`
+    ).join("");
+
+    leftEl.innerHTML = `
+      <div class="sms-tabs" role="tablist">
+        <button type="button" class="sms-tab-btn ${!isStaff ? "active" : ""}" data-smstab="web">
+          ${isOv ? "1. Customer Web Form" : "1. Customer Self-Signup (/remind)"}
+        </button>
+        <button type="button" class="sms-tab-btn ${isStaff ? "active" : ""}" data-smstab="staff">
+          ${isOv ? "2. Tag Employee Counter Opt-In" : "2. Staff Counter Opt-In (source: counter)"}
+        </button>
+      </div>
+      <form class="sms-form-body" data-sms-form autocomplete="off">
+        <div class="sms-form-head">
+          <div>
+            <h3>${isStaff
+              ? (isOv ? "Sign up a customer at the counter" : "Tag Employee Counter Reminder Opt-In")
+              : (isOv ? "Get a text before your tag expires" : "Public Web Form — GET / POST /remind")}</h3>
+            <p>${isStaff
+              ? (isOv ? "Ask the customer if they want a yearly tag reminder text. Enter only 3 items: phone, month, and car name." : "Clerk enters 3 values only after asking customer permission. Logs clerk name, timestamp, and REMINDER_CONSENT version on Edge.")
+              : (isOv ? "We send one text message each year, 30 days before your tag expires. We keep only your phone number, the month, and a short car name." : "Runs standalone on Edge (works even when the Box is offline). Stores 3 fields only + consents row; max 5 reminders/number.")}</p>
+          </div>
+          <button type="button" class="btn btn-xs" data-sms-sample>Fill example</button>
+        </div>
+
+        ${isStaff ? `
+          <div class="sms-field">
+            <label>Tag employee at counter</label>
+            <select data-sms-staff>
+              <option value="Heather" ${smsUiState.staffName === "Heather" ? "selected" : ""}>Heather — Window 1</option>
+              <option value="Jordan" ${smsUiState.staffName === "Jordan" ? "selected" : ""}>Jordan — Window 2</option>
+              <option value="Maya" ${smsUiState.staffName === "Maya" ? "selected" : ""}>Maya — Window 3</option>
+            </select>
+          </div>
+        ` : ""}
+
+        <div class="sms-field-row">
+          <div class="sms-field">
+            <label>Mobile number</label>
+            <input type="text" inputmode="tel" maxlength="20" placeholder="(405) 555-0199" value="${escapeHtml(smsUiState.mobileInput)}" data-sms-mobile>
+            ${smsUiState.problems.mobile ? `<div class="sms-field-err">${escapeHtml(smsUiState.problems.mobile)}</div>` : ""}
+          </div>
+          <div class="sms-field">
+            <label>Month when tag expires</label>
+            <select data-sms-month>${monthOpts}</select>
+            ${smsUiState.problems.month ? `<div class="sms-field-err">${escapeHtml(smsUiState.problems.month)}</div>` : ""}
+          </div>
+        </div>
+
+        <div class="sms-field">
+          <label>Short name for the vehicle (example: "the Camry")</label>
+          <input type="text" maxlength="20" placeholder="Blue Honda Accord" value="${escapeHtml(smsUiState.labelInput)}" data-sms-label>
+          ${smsUiState.problems.label ? `<div class="sms-field-err">${escapeHtml(smsUiState.problems.label)}</div>` : ""}
+        </div>
+
+        <label class="sms-consent-box">
+          <input type="checkbox" ${smsUiState.consentChecked ? "checked" : ""} data-sms-consent>
+          <span>${escapeHtml(consentText)}</span>
+        </label>
+        ${smsUiState.problems.consent ? `<div class="sms-field-err">${escapeHtml(smsUiState.problems.consent)}</div>` : ""}
+
+        ${smsUiState.successMsg ? `<div class="sms-feedback-ok"><strong>Saved ✓</strong> ${escapeHtml(smsUiState.successMsg)}</div>` : ""}
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" style="background:#7c3aed;border-color:#7c3aed;">
+            ${isStaff ? (isOv ? "Add customer reminder" : "Save Staff Opt-In → Edge") : (isOv ? "Send me a reminder" : "Submit POST /remind")}
+          </button>
+          <span class="muted-small">${isOv ? "Checkbox always starts unchecked." : "Spec 9.4: unchecked by default • STOP enforced"}</span>
+        </div>
+
+        <div class="sms-qr-strip">
+          <div class="sms-qr-box" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="#0f172a">
+              <rect x="2" y="2" width="7" height="7" rx="1"/><rect x="4" y="4" width="3" height="3" fill="#fff"/>
+              <rect x="15" y="2" width="7" height="7" rx="1"/><rect x="17" y="4" width="3" height="3" fill="#fff"/>
+              <rect x="2" y="15" width="7" height="7" rx="1"/><rect x="4" y="17" width="3" height="3" fill="#fff"/>
+              <rect x="11" y="11" width="3" height="3"/><rect x="16" y="12" width="3" height="2"/>
+              <rect x="12" y="16" width="3" height="3"/><rect x="17" y="16" width="5" height="2"/><rect x="19" y="19" width="3" height="3"/>
+            </svg>
+          </div>
+          <div>
+            <strong>${isStaff ? (isOv ? "Or let the customer scan a counter QR code" : "Alternative: Counter QR → /remind") : (isOv ? "Customers can also scan a QR sign at your counter" : "QR / Link on counter & receipts: /remind")}</strong>
+            <div>${isOv ? "Customers scan with their phone camera and tap the box themselves at any time." : "Self-service opt-in needs zero clerk typing and works 24/7 even when the office is closed."}</div>
+          </div>
+        </div>
+      </form>
+    `;
+
+    leftEl.querySelectorAll("[data-smstab]").forEach((btn) => {
+      btn.onclick = () => {
+        smsUiState.tab = btn.dataset.smstab;
+        smsUiState.problems = {};
+        smsUiState.successMsg = "";
+        renderSmsModule(mountEl, mode, true);
+      };
+    });
+
+    const mobileIn = leftEl.querySelector("[data-sms-mobile]");
+    const monthIn = leftEl.querySelector("[data-sms-month]");
+    const labelIn = leftEl.querySelector("[data-sms-label]");
+    const consentIn = leftEl.querySelector("[data-sms-consent]");
+    const staffIn = leftEl.querySelector("[data-sms-staff]");
+
+    mobileIn.oninput = () => { smsUiState.mobileInput = mobileIn.value; };
+    monthIn.onchange = () => { smsUiState.monthInput = monthIn.value; };
+    labelIn.oninput = () => { smsUiState.labelInput = labelIn.value; };
+    consentIn.onchange = () => { smsUiState.consentChecked = consentIn.checked; };
+    if (staffIn) staffIn.onchange = () => { smsUiState.staffName = staffIn.value; };
+
+    leftEl.querySelector("[data-sms-sample]").onclick = () => {
+      smsUiState.mobileInput = isStaff ? "(405) 555-0177" : "(405) 555-0155";
+      smsUiState.monthInput = engine.currentNextMonthYm();
+      smsUiState.labelInput = isStaff ? "Silver Chevy Tahoe" : "Blue Honda Accord";
+      smsUiState.consentChecked = true;
+      smsUiState.problems = {};
+      smsUiState.successMsg = "";
+      renderSmsModule(mountEl, mode, true);
+    };
+
+    leftEl.querySelector("[data-sms-form]").onsubmit = (e) => {
+      e.preventDefault();
+      const res = engine.addReminderSignup({
+        mobileRaw: smsUiState.mobileInput,
+        month: smsUiState.monthInput,
+        label: smsUiState.labelInput,
+        consentChecked: smsUiState.consentChecked,
+        source: isStaff ? "counter" : "website",
+        staffName: isStaff ? smsUiState.staffName : null,
+      });
+      if (!res.ok) {
+        smsUiState.problems = res.problems;
+        smsUiState.successMsg = "";
+        renderSmsModule(mountEl, mode, true);
+        return;
+      }
+      smsUiState.selectedMobile = res.reminder.mobile;
+      smsUiState.problems = {};
+      smsUiState.successMsg = res.message;
+      smsUiState.mobileInput = "";
+      smsUiState.labelInput = "";
+      smsUiState.consentChecked = false;
+      renderSmsModule(mountEl, mode, true);
+    };
+  }
+
+  // Always update Right Column (Reminders List + Live Standalone Phone + Tech Consent Log)
+  const activeCount = engine.reminders.filter((r) => !r.stoppedAt && !engine.isStopped(r.mobile)).length;
+  const selPhone = engine.getPhoneRecordByMobile(smsUiState.selectedMobile)
+    || engine.getPhoneRecordByMobile("+14055550134")
+    || engine.getCustomer("cust_marcus");
+  if (selPhone) smsUiState.selectedMobile = selPhone.mobile;
+  const selStopped = selPhone ? engine.isStopped(selPhone.mobile) : false;
+
+  const remRowsHtml = engine.reminders.map((r) => {
+    const stopped = Boolean(r.stoppedAt) || engine.isStopped(r.mobile);
+    const selected = r.mobile === smsUiState.selectedMobile;
+    const srcText = r.source === "counter"
+      ? `Clerk: ${r.staffName || "Staff"}`
+      : r.source === "forms"
+        ? "Form Table"
+        : (isOv ? "Web form" : "Web /remind");
+    return `
+      <button type="button" class="sms-rem-row ${selected ? "selected" : ""} ${stopped ? "stopped" : ""}" data-pick-mobile="${escapeHtml(r.mobile)}">
+        <div class="sms-rem-row-main">
+          <strong>${escapeHtml(r.label)}</strong>
+          <span>${escapeHtml(formatMobileDisplay(r.mobile))} • ${escapeHtml(srcText)}${r.lastSentAt ? ` • Sent ${r.lastSentAt} (+12m)` : ""}</span>
+        </div>
+        <div class="sms-rem-row-meta">
+          <span class="badge ${stopped ? "badge-red" : "badge-green"}">${stopped ? "STOPPED" : engine.formatMonthName(r.month)}</span>
+        </div>
+      </button>
+    `;
+  }).join("");
+
+  const msgs = selPhone ? selPhone.messages : [];
+  const msgsHtml = msgs.length === 0
+    ? `<div class="empty-state">${isOv
+        ? `No texts yet for ${escapeHtml(selPhone ? selPhone.phoneDisplay : "")}. Press <strong>Send due reminders now</strong> above to test a yearly reminder.`
+        : `No messages yet for ${escapeHtml(selPhone ? selPhone.phoneDisplay : "")}. Click <strong>Send Due Reminders Now</strong> to run sendDueReminders({ ignoreHours: true }).`}</div>`
+    : msgs.slice(-6).map((m) => `
+        <div class="sms-bubble ${m.direction === "outbound" ? "sms-outbound" : "sms-inbound"}">
+          <div>${escapeHtml(m.body)}</div>
+          <div class="sms-meta"><span>${m.kind}</span><span>${m.ts}</span></div>
+        </div>
+      `).join("");
+
+  const consentLogHtml = !isOv ? `
+    <div class="sms-panel">
+      <div class="sms-rem-head">
+        <h3>Edge Consent Audit Trail (consents table)</h3>
+        <span class="badge">${engine.consents.length} logged</span>
+      </div>
+      <div class="sms-consent-log">
+        ${engine.consents.slice(0, 8).map((c) => `
+          <div class="sms-consent-row">
+            <span>${escapeHtml(formatMobileDisplay(c.mobile))} • ${escapeHtml(c.source)}${c.staffName ? `(${escapeHtml(c.staffName)})` : ""}</span>
+            <span>${escapeHtml(c.wordingVersion)} • ${escapeHtml(c.at)}</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  rightEl.innerHTML = `
+    <div class="sms-panel">
+      <div class="sms-rem-head">
+        <h3>${isOv ? "Signed-up tag reminders" : "Edge Reminders Table (3 Fields Only)"}</h3>
+        <span class="badge badge-purple">${activeCount} active</span>
+      </div>
+      <div class="sms-rem-rows">${remRowsHtml}</div>
+    </div>
+
+    <div class="sms-phone-shell">
+      <div class="sms-phone-top">
+        <strong>${escapeHtml(selPhone ? selPhone.phoneDisplay : "(405) 555-0134")} ${selPhone && selPhone.label ? `(${escapeHtml(selPhone.label)})` : ""}</strong>
+        <span style="color:${selStopped ? "#fca5a5" : "#c4b5fd"};font-weight:700;">${selStopped ? "STOPPED" : `From ${AGENCY_CONFIG.phone}`}</span>
+      </div>
+      <div class="sms-phone-msgs">${msgsHtml}</div>
+      <div class="sms-phone-controls">
+        <button type="button" class="btn btn-xs btn-danger" data-sms-quick="STOP">Reply STOP</button>
+        <button type="button" class="btn btn-xs" data-sms-quick="HELP">Reply HELP</button>
+        ${selStopped ? `<button type="button" class="btn btn-xs" data-sms-unstop>Re-enable (demo)</button>` : ""}
+        <input type="text" placeholder="Type STOP or HELP..." data-sms-reply-in>
+        <button type="button" class="btn btn-xs btn-primary" data-sms-reply-send>Send</button>
+      </div>
+    </div>
+    ${consentLogHtml}
+  `;
+
+  rightEl.querySelectorAll("[data-pick-mobile]").forEach((btn) => {
+    btn.onclick = () => {
+      smsUiState.selectedMobile = btn.dataset.pickMobile;
+      renderSmsModule(mountEl, mode, false);
+    };
+  });
+  rightEl.querySelectorAll("[data-sms-quick]").forEach((btn) => {
+    btn.onclick = () => {
+      if (selPhone) engine.receiveSmsFromMobile(selPhone.mobile, btn.dataset.smsQuick);
+    };
+  });
+  const unstopBtn = rightEl.querySelector("[data-sms-unstop]");
+  if (unstopBtn && selPhone) {
+    unstopBtn.onclick = () => engine.clearStopByMobileForDemo(selPhone.mobile);
+  }
+  const replyIn = rightEl.querySelector("[data-sms-reply-in]");
+  const sendReply = () => {
+    if (selPhone && replyIn.value.trim()) {
+      engine.receiveSmsFromMobile(selPhone.mobile, replyIn.value.trim());
+      replyIn.value = "";
+    }
+  };
+  rightEl.querySelector("[data-sms-reply-send]").onclick = sendReply;
+  replyIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); sendReply(); } };
+}
+
+// ============================================================================
 // OVERVIEW MODE RENDERING (ASD-STE100 — CALM, CLEAR, ZERO CLUTTER)
 // ============================================================================
 function runOverviewStep(stepNum) {
@@ -468,7 +774,6 @@ function runOverviewStep(stepNum) {
 
   if (stepNum === 1) {
     engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
-    engine.createTicket("cust_marcus", { source: "online", serviceId: "renewal" });
   } else if (stepNum === 2) {
     const t1 = engine.createTicket("cust_sarah", { source: "kiosk", serviceId: "title-private-sale" });
     engine.stationAction("clerk_esp_1", "NEXT", t1.id);
@@ -477,9 +782,6 @@ function runOverviewStep(stepNum) {
   } else if (stepNum === 3) {
     engine.turnWallDial(1);
     setTimeout(() => engine.pressWallDial(), 650);
-  } else if (stepNum === 4) {
-    engine.receiveCustomerSms("cust_dave", "STOP");
-    engine.sendDueRemindersNow();
   }
   renderOverview();
 }
@@ -499,57 +801,7 @@ function renderOverview() {
 
   renderOverviewPrivacyDiagram($("ov-diagram-privacy"));
   renderFormTableDiagram($("ov-diagram-formtable"), engine, "overview", {});
-
-  // 2 clean preview phones (Sarah & Marcus, or Marcus & Dave on Step 4 reminder demo)
-  const pair = $("ov-phones-pair");
-  pair.innerHTML = "";
-  const previewIds = ovStep === 4 ? ["cust_marcus", "cust_dave"] : ["cust_sarah", "cust_marcus"];
-
-  for (const cid of previewIds) {
-    const cust = engine.getCustomer(cid);
-    const openTk = [...engine.tickets].reverse().find((t) => t.customerId === cid && !["done", "left"].includes(t.state));
-    const stopped = engine.isStopped(cust.mobile);
-
-    const card = document.createElement("div");
-    card.className = "ov-phone-card";
-    const statusLabel = stopped
-      ? "Stopped texts"
-      : openTk?.state === "called"
-        ? `At ${openTk.stationName}`
-        : openTk
-          ? `Ticket #${openTk.number}`
-          : "Customer phone";
-
-    card.innerHTML = `
-      <div class="ov-phone-top">
-        <span>${cust.shortName}</span>
-        <span style="color:#93c5fd;white-space:nowrap;">${statusLabel}</span>
-      </div>
-      <div class="ov-phone-msgs"></div>
-    `;
-
-    const msgsEl = card.querySelector(".ov-phone-msgs");
-    if (cust.messages.length === 0) {
-      msgsEl.innerHTML = `<div class="empty-state">Select a step on the left to see text messages arrive.</div>`;
-    } else {
-      for (const m of cust.messages.slice(-4)) {
-        const b = document.createElement("div");
-        b.className = `sms-bubble ${m.direction === "outbound" ? "sms-outbound" : "sms-inbound"}`;
-        b.innerHTML = `<div>${escapeHtml(m.body)}</div>`;
-        if (m.attachesForm) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "sms-form-cta";
-          btn.textContent = "Open Oklahoma title forms";
-          btn.onclick = () => openFormModal({ customerId: cust.id, ticketId: openTk ? openTk.id : null });
-          b.appendChild(btn);
-        }
-        msgsEl.appendChild(b);
-      }
-      msgsEl.scrollTop = msgsEl.scrollHeight;
-    }
-    pair.appendChild(card);
-  }
+  renderSmsSystemDiagram($("ov-diagram-sms"), engine, "overview", {});
 
   // Simple Lobby TV preview inside Overview
   const pub = engine.getPublicWait();
@@ -571,8 +823,9 @@ function renderOverview() {
     ? `Ring is blue: press "Set wait" to post ${engine.dial.pendingMinutes} minutes to the lobby TV, window sign, and website.`
     : `Current wait everywhere: ${pub ? pub.text : "Closed"}. Turn the dial and press Set wait to change it.`;
 
-  // Render the live Lobby Form Tablet right inside Overview
+  // Render standalone Tool B (Form Table) and standalone Tool C (SMS & Tag Reminders)
   renderFormTablet($("ov-form-tablet-mount"), "overview");
+  renderSmsModule($("ov-sms-module-mount"), "overview");
 }
 
 // ============================================================================
@@ -643,6 +896,7 @@ function renderTechDiagrams() {
   renderIntakeDiagram($("diagram-intake"), engine, "tech", diagramHandlers);
   renderProcessingDiagram($("diagram-processing"), engine, "tech", diagramHandlers);
   renderFormTableDiagram($("diagram-formtable"), engine, "tech", diagramHandlers);
+  renderSmsSystemDiagram($("diagram-sms"), engine, "tech", diagramHandlers);
   renderSystemDiagram($("diagram-system"), engine, "tech", diagramHandlers);
 }
 
@@ -877,7 +1131,8 @@ function renderTechView() {
   $("agent-wait-pill").textContent = `Public Wait: ${pub ? `${pub.text} (${pub.source})` : "Closed"}`;
   $("dial-hold").textContent = engine.dial.speed === 60 ? "Clock: 60× ON" : "Hold: 60× Clock";
 
-  // Reminders
+  // Reminders (Infrastructure summary) + Standalone SMS & Reminders Module
+  renderSmsModule($("tech-sms-module-mount"), "tech");
   const activeCount = engine.reminders.filter((r) => !r.stoppedAt && !engine.isStopped(r.mobile)).length;
   $("rem-count").textContent = `${activeCount} enrolled`;
   $("reminder-list").innerHTML = engine.reminders.map((r) => {
@@ -954,12 +1209,14 @@ $("ov-play-all").onclick = () => {
   $("ov-play-all").textContent = "■ Stop";
   runOverviewStep(1);
   scheduleStep(2400, () => runOverviewStep(2));
-  scheduleStep(4800, () => runOverviewStep(3));
-  scheduleStep(7400, () => {
-    runOverviewStep(4);
+  scheduleStep(5000, () => {
+    runOverviewStep(3);
     clearAutoPlay();
   });
 };
+
+$("ov-btn-send-rem").onclick = () => engine.sendDueRemindersNow();
+$("btn-sms-send-due").onclick = () => engine.sendDueRemindersNow();
 
 $("ov-open-forms").onclick = () => {
   const tk = engine.tickets.find((t) => t.needsForms && !["done", "left"].includes(t.state)) || engine.tickets[0];

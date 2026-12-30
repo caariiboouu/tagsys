@@ -51,6 +51,39 @@ export const DEFAULT_WORDS = {
   reminder: "Your tag for {label} expires in {month}. Reply STOP to stop these messages.",
 };
 
+/** Exact consent text & versions from ../tags-src/src/link/consent.ts */
+export const LINE_CONSENT = {
+  version: "line-2026-10-03",
+  words:
+    "Send me text messages about my place in line at {agency}. Up to 5 messages " +
+    "for this visit. Message and data rates may apply. Reply STOP to stop, or HELP for help.",
+};
+
+export const REMINDER_CONSENT = {
+  version: "reminder-2026-10-03",
+  words:
+    "Send me one text message each year, 30 days before my tag expires, from {agency}. " +
+    "Message and data rates may apply. Reply STOP to stop.",
+};
+
+export const MAX_REMINDERS = 5;
+export const REMINDER_LABEL_RE = /^[A-Za-z0-9][A-Za-z0-9 '.-]{0,19}$/;
+
+/** Normalise US 10-digit mobile into E.164 (+1XXXXXXXXXX), matching src/link/mobile.ts */
+export function normaliseMobile(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  if (ten.length !== 10 || ten[0] === "0" || ten[0] === "1") return null;
+  return `+1${ten}`;
+}
+
+export function formatMobileDisplay(e164) {
+  const d = String(e164 || "").replace(/\D/g, "");
+  const ten = d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
+  if (ten.length !== 10) return String(e164 || "");
+  return `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}`;
+}
+
 /** Exact fillWords from ../tags-src/src/link/words.ts */
 export function fillWords(template, values) {
   return template.replace(/\{(\w+)\}/g, (_whole, name) =>
@@ -346,9 +379,11 @@ export class AgencyEngine {
     };
 
     this.customers = new Map();
+    this.standalonePhones = new Map(); // Standalone SMS/reminder numbers (no lobby ticket needed)
     this.tickets = [];     // Box tickets (state: booked | waiting | called | missed | done | left)
     this.standalonePrints = 0; // Forms-only visitors (no line ticket)
-    this.reminders = [];   // Edge-only reminders: { id, customerId, mobile, month: "YYYY-MM", label, stoppedAt, lastSentAt }
+    this.reminders = [];   // Edge-only reminders: { id, customerId, mobile, month: "YYYY-MM", label, source, staffName, stoppedAt, lastSentAt }
+    this.consents = [];    // Edge consent audit trail: { id, mobile, type, wordingVersion, source, staffName, at }
     this.stoppedMobiles = new Set();
     this.events = [];
 
@@ -414,10 +449,54 @@ export class AgencyEngine {
 
     // Seed Edge-only renewal reminders (due next month so "Send due reminders now" works immediately!)
     const nextMonth = this.currentNextMonthYm();
+    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    this.standalonePhones.set("+14055550134", {
+      mobile: "+14055550134",
+      phoneDisplay: "(405) 555-0134",
+      label: "the Camry",
+      messages: [],
+    });
     this.reminders = [
-      { id: "rem_1", customerId: "cust_marcus", mobile: "+14055550188", month: nextMonth, label: "2019 Ford F-150", lastSentAt: null, stoppedAt: null },
-      { id: "rem_2", customerId: "cust_dave", mobile: "+14055550163", month: nextMonth, label: "2020 Subaru Outback", lastSentAt: null, stoppedAt: null },
+      { id: "rem_0", customerId: null, mobile: "+14055550134", month: nextMonth, label: "the Camry", source: "website", staffName: null, lastSentAt: null, stoppedAt: null },
+      { id: "rem_1", customerId: "cust_marcus", mobile: "+14055550188", month: nextMonth, label: "2019 Ford F-150", source: "counter", staffName: "Heather", lastSentAt: null, stoppedAt: null },
+      { id: "rem_2", customerId: "cust_dave", mobile: "+14055550163", month: nextMonth, label: "2020 Subaru Outback", source: "forms", staffName: null, lastSentAt: null, stoppedAt: null },
     ];
+    this.consents = [
+      { id: "con_1", mobile: "+14055550134", type: "reminder", wordingVersion: REMINDER_CONSENT.version, source: "website", staffName: null, at: nowTime },
+      { id: "con_2", mobile: "+14055550188", type: "reminder", wordingVersion: REMINDER_CONSENT.version, source: "counter", staffName: "Heather", at: nowTime },
+      { id: "con_3", mobile: "+14055550163", type: "reminder", wordingVersion: REMINDER_CONSENT.version, source: "forms", staffName: null, at: nowTime },
+    ];
+  }
+
+  getNextMonths(count = 12) {
+    const d = new Date(this.clockMs);
+    const first = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return Array.from({ length: count }, (_u, idx) => {
+      const value = this.addMonthsYm(first, idx);
+      return { value, text: this.formatMonthName(value) };
+    });
+  }
+
+  getOrCreateStandalonePhone(mobile, label = "Customer Phone") {
+    for (const c of this.customers.values()) {
+      if (c.mobile === mobile) return { kind: "customer", record: c };
+    }
+    if (!this.standalonePhones.has(mobile)) {
+      this.standalonePhones.set(mobile, {
+        mobile,
+        phoneDisplay: formatMobileDisplay(mobile),
+        label,
+        messages: [],
+      });
+    }
+    return { kind: "standalone", record: this.standalonePhones.get(mobile) };
+  }
+
+  getPhoneRecordByMobile(mobile) {
+    for (const c of this.customers.values()) {
+      if (c.mobile === mobile) return c;
+    }
+    return this.standalonePhones.get(mobile) || null;
   }
 
   currentNextMonthYm() {
@@ -1371,36 +1450,265 @@ export class AgencyEngine {
     this.emit("state", {});
   }
 
-  /** Exact Box→Edge reminder.add (only 3 values cross the link: mobile, month, label — Box keeps no copy!) */
-  addReminderFromBox(customerId, monthYm, label, source = "forms") {
-    const cust = this.customers.get(customerId);
-    if (!cust) return null;
-    if (this.isStopped(cust.mobile)) return null;
-    const active = this.reminders.filter((r) => r.mobile === cust.mobile && !r.stoppedAt);
-    if (active.length >= 5) return null; // MAX_REMINDERS = 5
+  /**
+   * Standalone SMS reminder signup — works 100% independently of Lobby Line & Form Table!
+   * Supports:
+   *   - source: "website"  (Customer self-signup at /remind)
+   *   - source: "counter"  (Tag employee opt-in at desk with explicit customer permission)
+   *   - source: "forms"    (Optional post-forms signup via POST /reminder -> reminder.add)
+   */
+  addReminderSignup({ mobileRaw, month, label, consentChecked, source = "website", staffName = null }) {
+    const problems = {};
+    const mobile = normaliseMobile(mobileRaw);
+    if (!mobile) problems.mobile = "Use a US mobile number, for example (405) 555-0134.";
+
+    const validMonths = this.getNextMonths(12).map((m) => m.value);
+    if (!validMonths.includes(month)) {
+      problems.month = "Select the month when the tag expires.";
+    }
+
+    const cleanLabel = String(label || "").trim();
+    if (!REMINDER_LABEL_RE.test(cleanLabel)) {
+      problems.label = "Write a name for the vehicle: letters, digits and spaces, from 1 to 20.";
+    }
+
+    if (!consentChecked) {
+      problems.consent = source === "counter"
+        ? "Tick the box to confirm the customer agreed to yearly reminder texts."
+        : "Tick the box to agree to the text message.";
+    }
+
+    if (Object.keys(problems).length > 0) {
+      return { ok: false, problems };
+    }
+
+    if (this.isStopped(mobile)) {
+      return {
+        ok: false,
+        problems: {
+          mobile: "This number asked us to stop text messages. We cannot send a reminder to it.",
+        },
+      };
+    }
+
+    const activeCount = this.reminders.filter((r) => r.mobile === mobile && !r.stoppedAt).length;
+    if (activeCount >= MAX_REMINDERS) {
+      return {
+        ok: false,
+        problems: {
+          mobile: `This number already has ${MAX_REMINDERS} reminders. Reply STOP to a reminder to stop them.`,
+        },
+      };
+    }
+
+    const phoneRef = this.getOrCreateStandalonePhone(mobile, cleanLabel);
+    const customerId = phoneRef.kind === "customer" ? phoneRef.record.id : null;
+    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
     const rem = {
       id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
       customerId,
-      mobile: cust.mobile,
-      month: monthYm,
-      label: label.slice(0, 20),
+      mobile,
+      month,
+      label: cleanLabel,
+      source,
+      staffName: source === "counter" ? (staffName || "Clerk") : null,
       lastSentAt: null,
       stoppedAt: null,
     };
-    this.reminders.push(rem);
+    this.reminders.unshift(rem);
+
+    this.consents.unshift({
+      id: `con_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      mobile,
+      type: "reminder",
+      wordingVersion: REMINDER_CONSENT.version,
+      source,
+      staffName: rem.staffName,
+      at: nowTime,
+    });
+
+    const sourceLabel = source === "counter"
+      ? `Employee Counter Opt-In (${rem.staffName})`
+      : source === "forms"
+        ? "Form Table (POST /reminder)"
+        : "Web Self-Signup (POST /remind)";
 
     this.logEvent({
       category: "reminder",
-      source: "mini_pc",
-      target: customerId,
-      title: `Renewal Reminder Added on Edge (${cust.shortName} • ${this.formatMonthName(monthYm)})`,
-      detail: `Box→Edge reminder.add sent 3 fields only (mobile, month, label). Box kept NO copy.`,
-      rule: `Box→Edge { type: 'reminder.add', month: '${monthYm}', label: '${rem.label}', source: '${source}' }`,
+      source: source === "website" ? "edge_sms" : "mini_pc",
+      target: "edge_sms",
+      title: `Reminder Added via ${sourceLabel}: ${cleanLabel} (${this.formatMonthName(month)})`,
+      detail: `${formatMobileDisplay(mobile)} • 3 fields only on Edge (mobile, month, label) + consent ${REMINDER_CONSENT.version}`,
+      rule: source === "website"
+        ? `POST /remind → addReminder(source:'website') + consents('${REMINDER_CONSENT.version}')`
+        : source === "counter"
+          ? `Staff Opt-In (${rem.staffName}) → addReminder(source:'counter') + consents('${REMINDER_CONSENT.version}')`
+          : `Box→Edge reminder.add (source:'forms') • Box keeps NO copy`,
       signalColor: 0x0ea5e9,
     });
     this.emit("state", {});
-    return rem;
+
+    return {
+      ok: true,
+      reminder: rem,
+      message: `We will send one text message about 30 days before ${this.formatMonthName(month)} starts, and again each year. Reply STOP to any message to stop.`,
+    };
+  }
+
+  /** Send an SMS to any mobile number (standalone or lobby customer) */
+  sendSmsToMobile(mobile, kind, values = {}, meta = {}) {
+    const phoneRef = this.getOrCreateStandalonePhone(mobile);
+    if (phoneRef.kind === "customer") {
+      return this.sendEdgeSms(phoneRef.record.id, kind, values, meta);
+    }
+
+    const rec = phoneRef.record;
+    if (this.isStopped(mobile) && !meta.isHelp) {
+      this.edgeStats.stoppedBlocked++;
+      this.logEvent({
+        category: "compliance",
+        source: "edge_sms",
+        target: mobile,
+        title: `Edge Blocked SMS (${kind}) → ${rec.phoneDisplay}`,
+        detail: `${rec.phoneDisplay} is in stops table — send refused before carrier`,
+        rule: "src/edge/texts/send.ts: isStopped() === true → { sent: false, reason: 'stopped' }",
+        signalColor: 0xef4444,
+      });
+      this.emit("state", {});
+      return { sent: false, reason: "stopped" };
+    }
+
+    const body = meta.rawBody || fillWords(DEFAULT_WORDS[kind], { agency: AGENCY_CONFIG.name, ...values });
+    const segments = countSmsSegments(body);
+    this.edgeStats.outboundCount++;
+    this.edgeStats.totalSegments += segments;
+    this.edgeStats.estimatedCostUsd += segments * AGENCY_CONFIG.twilioRatePerSegment;
+
+    const msg = {
+      id: `sms_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      direction: "outbound",
+      kind,
+      body,
+      segments,
+      ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      rule: meta.rule || `Edge.send('${kind}')`,
+    };
+    rec.messages.push(msg);
+
+    this.logEvent({
+      category: "sms",
+      source: "edge_sms",
+      target: mobile,
+      title: `Edge SMS [${kind}] → ${rec.phoneDisplay} (${segments} seg)`,
+      detail: body,
+      rule: msg.rule,
+      signalColor: meta.signalColor || 0x0ea5e9,
+    });
+    this.emit("state", {});
+    return { sent: true, msg };
+  }
+
+  /** Inbound SMS reply from ANY mobile number (standalone reminder phone OR lobby customer) */
+  receiveSmsFromMobile(mobile, rawBody) {
+    const phoneRef = this.getOrCreateStandalonePhone(mobile);
+    if (phoneRef.kind === "customer") {
+      return this.receiveCustomerSms(phoneRef.record.id, rawBody);
+    }
+
+    const rec = phoneRef.record;
+    const body = String(rawBody || "").trim();
+    if (!body) return null;
+
+    const segments = countSmsSegments(body);
+    this.edgeStats.inboundCount++;
+    this.edgeStats.totalSegments += segments;
+    this.edgeStats.estimatedCostUsd += segments * 0.0083;
+
+    rec.messages.push({
+      id: `sms_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      direction: "inbound",
+      kind: "reply",
+      body,
+      segments,
+      ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    });
+
+    const kind = parseReply(body);
+    this.logEvent({
+      category: "sms",
+      source: mobile,
+      target: "edge_sms",
+      title: `Inbound SMS ← ${rec.phoneDisplay}: "${body}"`,
+      detail: `parseReply() → '${kind}'`,
+      rule: `src/edge/texts/inbound.ts: parseReply("${body}") === '${kind}'`,
+      signalColor: 0x22c55e,
+    });
+
+    if (kind === "stop") {
+      this.stoppedMobiles.add(mobile);
+      let stoppedRem = 0;
+      for (const r of this.reminders) {
+        if (r.mobile === mobile && !r.stoppedAt) {
+          r.stoppedAt = new Date().toISOString();
+          stoppedRem++;
+        }
+      }
+      this.logEvent({
+        category: "compliance",
+        source: mobile,
+        target: "edge_sms",
+        title: `STOP Recorded for ${rec.phoneDisplay} (${stoppedRem} reminder(s) stopped)`,
+        detail: "addStop() + stopRemindersOf() — all future texts halted immediately",
+        rule: "EdgeLine.reply('stop') → addStop + stopRemindersOf",
+        signalColor: 0xef4444,
+      });
+      this.emit("state", {});
+      return "stop";
+    }
+
+    if (kind === "help") {
+      this.sendSmsToMobile(mobile, "help", {}, {
+        isHelp: true,
+        rawBody: `${AGENCY_CONFIG.name}: yearly tag renewal reminders from (405) 341-1400. Reply STOP to stop all messages, or call (405) 341-1400 for help.`,
+        rule: "EdgeLine.reply('help')",
+      });
+      return "help";
+    }
+
+    this.emit("state", {});
+    return kind;
+  }
+
+  clearStopByMobileForDemo(mobile) {
+    this.stoppedMobiles.delete(mobile);
+    for (const r of this.reminders) {
+      if (r.mobile === mobile) r.stoppedAt = null;
+    }
+    this.logEvent({
+      category: "compliance",
+      source: "edge_sms",
+      target: mobile,
+      title: `Demo Reset: Cleared STOP for ${formatMobileDisplay(mobile)}`,
+      detail: "Re-enabled reminder texts for demonstration testing",
+      rule: "DEMO_ONLY: clearStop()",
+      signalColor: 0x22c55e,
+    });
+    this.emit("state", {});
+  }
+
+  /** Exact Box→Edge reminder.add (only 3 values cross the link: mobile, month, label — Box keeps no copy!) */
+  addReminderFromBox(customerId, monthYm, label, source = "forms") {
+    const cust = this.customers.get(customerId);
+    if (!cust) return null;
+    const res = this.addReminderSignup({
+      mobileRaw: cust.mobile,
+      month: monthYm,
+      label: String(label || "Vehicle").slice(0, 20),
+      consentChecked: true,
+      source,
+    });
+    return res.ok ? res.reminder : null;
   }
 
   /** Exact sendDueReminders({ ignoreHours: true }) from ../tags-src/src/edge/reminders.ts */
@@ -1409,10 +1717,10 @@ export class AgencyEngine {
     let skippedStopped = 0;
     this.logEvent({
       category: "reminder",
-      source: "mini_pc",
-      target: "mini_pc",
+      source: "edge_sms",
+      target: "edge_sms",
       title: "Edge Scheduler: Send Due Reminders Now (ignoreHours: true)",
-      detail: "Checks reminders due within 30 days on Edge DB only (zero forms data on Edge)",
+      detail: "Runs every 10 min (9:00 AM–8:00 PM) on Edge DB only — works with or without Lobby Line",
       rule: "src/edge/reminders.ts: sendDueReminders({ ignoreHours: true })",
       signalColor: 0x0ea5e9,
     });
@@ -1422,17 +1730,17 @@ export class AgencyEngine {
         skippedStopped++;
         this.logEvent({
           category: "compliance",
-          source: "mini_pc",
-          target: rem.customerId,
+          source: "edge_sms",
+          target: rem.mobile,
           title: `Reminder Skipped (STOP): ${rem.label}`,
-          detail: `${rem.mobile} is stopped — no renewal SMS sent`,
+          detail: `${formatMobileDisplay(rem.mobile)} is stopped — no renewal SMS sent`,
           rule: "reminders.ts: stopped_at != NULL → SKIP",
           signalColor: 0xef4444,
         });
         continue;
       }
 
-      const res = this.sendEdgeSms(rem.customerId, "reminder", {
+      const res = this.sendSmsToMobile(rem.mobile, "reminder", {
         label: rem.label,
         month: this.formatMonthName(rem.month),
       }, {
