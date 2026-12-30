@@ -17,7 +17,7 @@ import {
   formatMobileDisplay,
   remainingText,
   signLines,
-} from "./agency-engine.js?v=8";
+} from "./agency-engine.js?v=9";
 import {
   getEquipmentInfo,
   renderFormTableDiagram,
@@ -27,7 +27,7 @@ import {
   renderProcessingDiagram,
   renderSmsSystemDiagram,
   renderSystemDiagram,
-} from "./diagrams.js?v=8";
+} from "./diagrams.js?v=9";
 
 const engine = new AgencyEngine();
 const $ = (id) => document.getElementById(id);
