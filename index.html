@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Broadway Tag Agency — System Demonstration</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232563eb'/><text x='16' y='21' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='14'>OK</text></svg>">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body class="view-overview">
   <!-- TOP HEADER WITH CLEAR VIEW SWITCH -->
@@ -16,6 +16,8 @@
       <div>
         <h1>Broadway Tag Agency — System Demo</h1>
         <p class="subtitle ov-only">3900 S Broadway, Ste 2E, Edmond • Phone number: (405) 341-1400</p>
+        <p class="subtitle agent-only">Agent Web UI (/station) • Browser queue &amp; wait-time manager (no ESP32 hardware required)</p>
+        <p class="subtitle admin-only">Full Admin Panel (/admin) • Local Box settings, wait control, line manager, texts, hours &amp; reports</p>
         <p class="subtitle tech-only">3900 S Broadway, Ste 2E, Edmond • Existing Cox Voice (405) 341-1400 + Box / Edge / ESP-NOW Stack</p>
       </div>
     </div>
@@ -23,6 +25,8 @@
     <div class="topbar-right">
       <div class="view-switcher" role="group" aria-label="Choose view mode">
         <button type="button" class="vs-btn active" id="mode-overview" data-mode="overview">Overview</button>
+        <button type="button" class="vs-btn" id="mode-agent" data-mode="agent">Agent UI</button>
+        <button type="button" class="vs-btn" id="mode-admin" data-mode="admin">Admin Panel</button>
         <button type="button" class="vs-btn" id="mode-tech" data-mode="tech">Technical View</button>
       </div>
 
@@ -93,9 +97,10 @@
         <div class="ov-tool-card">
           <div class="ov-tool-top">
             <div>
-              <h3>Clerk call pad at the counter</h3>
-              <p>Press <strong>Call next customer</strong>. The lobby TV chimes and shows their name to come to the counter (no window number needed).</p>
+              <h3>Clerk call pad or desk browser</h3>
+              <p>Clerks can use the <strong>Agent Web UI</strong> in any computer browser, or an optional touch pad. Press <strong>Call next customer</strong> to chime the lobby TV and ask them to come to the counter.</p>
             </div>
+            <button type="button" class="btn btn-xs" id="ov-goto-agent">Open Agent UI →</button>
           </div>
 
           <div class="ov-tv-preview" id="ov-tv-preview">
@@ -126,9 +131,10 @@
         <div class="ov-tool-card">
           <div class="ov-tool-top">
             <div>
-              <h3>Wall dial for the wait time</h3>
-              <p>Turn the dial to change the wait time by 5 minutes. Press <strong>Set wait</strong> to update the lobby TV, the front window sign, and the website at one time.</p>
+              <h3>Wait time: browser control or wall dial</h3>
+              <p>Staff can set the wait time from any computer browser in the <strong>Admin Panel</strong>, or turn an optional wall dial. One press updates the lobby TV, front window sign, and website together.</p>
             </div>
+            <button type="button" class="btn btn-xs" id="ov-goto-admin-wait">Open Web Wait Control →</button>
           </div>
 
           <div class="ov-dial-stage">
@@ -216,15 +222,15 @@
             </tr>
             <tr>
               <td><span class="badge badge-blue">Tool A: Lobby</span></td>
-              <td><strong>3 clerk call pads</strong></td>
-              <td>One small touch pad per clerk at the counter to call the next customer.</td>
-              <td>~$120 total</td>
+              <td><strong>3 clerk call pads (Optional)</strong></td>
+              <td>Optional desk touch pads—or clerks can use the built-in Agent Web UI in their browser for $0.</td>
+              <td>$0 (browser) or ~$120</td>
             </tr>
             <tr>
               <td><span class="badge badge-blue">Tool A: Lobby</span></td>
-              <td><strong>Wall wait dial + front window sign</strong></td>
-              <td>Sets the wait time in seconds and shows it at the front door.</td>
-              <td>~$80 total</td>
+              <td><strong>Wall wait dial + window sign (Optional)</strong></td>
+              <td>Optional knob &amp; door sign—or staff can set the wait time from the Admin Panel in any browser.</td>
+              <td>$0 (browser) or ~$80</td>
             </tr>
             <tr>
               <td><span class="badge badge-green">Tool B: Forms</span></td>
@@ -249,6 +255,16 @@
       </div>
     </section>
   </main>
+
+  <!-- ==================================================================== -->
+  <!-- AGENT WEB UI MODE (/station — BROWSER ALTERNATIVE TO ESP32 PADS)     -->
+  <!-- ==================================================================== -->
+  <main class="agent-only" id="agent-root"></main>
+
+  <!-- ==================================================================== -->
+  <!-- FULL ADMIN PANEL MODE (/admin/* — WAIT DIAL ALT + FULL MANAGEMENT)   -->
+  <!-- ==================================================================== -->
+  <main class="admin-only" id="admin-root"></main>
 
   <!-- ==================================================================== -->
   <!-- TECHNICAL VIEW (FULL ENGINEERING WORKBENCH — UNCHANGED DEPTH)        -->
@@ -315,6 +331,8 @@
           </div>
           <div class="zone-header-actions">
             <span class="badge badge-green" id="agent-wait-pill">Public Wait: About 15 minutes (posted)</span>
+            <button type="button" class="btn btn-xs btn-primary" id="tech-goto-agent">Agent Web UI (/station)</button>
+            <button type="button" class="btn btn-xs" id="tech-goto-admin-wait">Web Wait Control (/admin/wait)</button>
           </div>
         </div>
 
@@ -503,6 +521,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/app.js?v=10"></script>
+  <script type="module" src="src/app.js?v=11"></script>
 </body>
 </html>

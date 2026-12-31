@@ -17,7 +17,7 @@ import {
   formatMobileDisplay,
   remainingText,
   signLines,
-} from "./agency-engine.js?v=10";
+} from "./agency-engine.js?v=11";
 import {
   getEquipmentInfo,
   renderFormTableDiagram,
@@ -27,17 +27,36 @@ import {
   renderProcessingDiagram,
   renderSmsSystemDiagram,
   renderSystemDiagram,
-} from "./diagrams.js?v=10";
+} from "./diagrams.js?v=11";
+import { renderAdminWebUi, renderAgentWebUi } from "./web-uis.js?v=11";
 
 const engine = new AgencyEngine();
 const $ = (id) => document.getElementById(id);
 
 const urlMode = new URLSearchParams(window.location.search).get("view");
-let viewMode = urlMode === "tech" ? "tech" : "overview";
+const VALID_MODES = new Set(["overview", "agent", "admin", "tech"]);
+let viewMode = VALID_MODES.has(urlMode) ? urlMode : "overview";
 let ovStep = 1;
 let activeModalTicketId = null;
 let selectedEquipmentId = null;
 let autoPlayTimers = [];
+
+const agentUiState = {
+  stationId: "clerk_esp_2",
+  confirmSkipTicketId: null,
+  quickWaitMin: null,
+  flashMsg: "",
+};
+
+const adminUiState = {
+  tab: "wait",
+  waitSelectMin: null,
+  draftAgencyName: null,
+  draftWords: null,
+  textsProblems: {},
+  textsSaved: false,
+  hoursSaved: false,
+};
 
 // Shared state for the live Lobby Form Tablet UI (supports standalone forms-only OR ticket-linked!)
 const tabletState = {
@@ -80,18 +99,26 @@ function isOverview() {
   return viewMode === "overview";
 }
 
-function setViewMode(mode) {
-  viewMode = mode === "tech" ? "tech" : "overview";
-  document.body.classList.toggle("view-overview", isOverview());
-  document.body.classList.toggle("view-tech", !isOverview());
-  $("mode-overview").classList.toggle("active", isOverview());
-  $("mode-tech").classList.toggle("active", !isOverview());
+function setViewMode(mode, adminTab = null) {
+  viewMode = VALID_MODES.has(mode) ? mode : "overview";
+  if (adminTab) adminUiState.tab = adminTab;
+
+  document.body.classList.toggle("view-overview", viewMode === "overview");
+  document.body.classList.toggle("view-agent", viewMode === "agent");
+  document.body.classList.toggle("view-admin", viewMode === "admin");
+  document.body.classList.toggle("view-tech", viewMode === "tech");
+
+  $("mode-overview").classList.toggle("active", viewMode === "overview");
+  $("mode-agent").classList.toggle("active", viewMode === "agent");
+  $("mode-admin").classList.toggle("active", viewMode === "admin");
+  $("mode-tech").classList.toggle("active", viewMode === "tech");
 
   const u = new URL(window.location.href);
   u.searchParams.set("view", viewMode);
   window.history.replaceState({}, "", u);
 
   renderAll();
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function clearAutoPlay() {
@@ -807,9 +834,11 @@ function renderOverview() {
   const pub = engine.getPublicWait();
   $("ov-tv-wait").textContent = `Wait: ${pub ? pub.text : "Closed"}`;
   const called = engine.tickets.filter((t) => t.state === "called");
-  $("ov-tv-serving").textContent = called.length > 0
-    ? called.slice(0, 2).map((t) => `${t.shortName} — Please come to the counter`).join("  •  ")
-    : "Counter open";
+  $("ov-tv-serving").textContent = !engine.agencyOpen
+    ? "Agency closed"
+    : called.length > 0
+      ? called.slice(0, 2).map((t) => `${engine.getScreenName(t)} — Please come to the counter`).join("  •  ")
+      : "Counter open";
   const wCount = engine.getWaitingTickets().length;
   $("ov-tv-waiting").textContent = wCount === 1 ? "1 customer waiting" : `${wCount} customers waiting`;
 
@@ -1170,16 +1199,31 @@ function renderTechView() {
 }
 
 function renderAll() {
-  if (isOverview()) renderOverview();
-  else renderTechView();
+  if (viewMode === "overview") renderOverview();
+  else if (viewMode === "agent") {
+    renderAgentWebUi($("agent-root"), engine, agentUiState, {
+      onSpawn: (src) => engine.createTicket(pickIdleCustomer().id, { source: src }),
+      onGoAdmin: (tab) => setViewMode("admin", tab),
+      onOpenForm: (tk) => openFormModal({ customerId: tk.customerId, ticketId: tk.id, source: "Agent Web UI" }),
+    });
+  } else if (viewMode === "admin") {
+    renderAdminWebUi($("admin-root"), engine, adminUiState, {
+      onSpawn: (src) => engine.createTicket(pickIdleCustomer().id, { source: src }),
+      onGoAgent: () => setViewMode("agent"),
+    });
+  } else {
+    renderTechView();
+  }
 }
 
 engine.subscribe((type) => {
   if (type === "dial_tick") {
-    if (isOverview()) renderOverview();
-    else {
+    if (viewMode === "overview") renderOverview();
+    else if (viewMode === "tech") {
       drawCrowPanelCanvas($("dial-preview-canvas"), $("dial-bezel"));
       renderTechDiagrams();
+    } else if (viewMode === "agent" || (viewMode === "admin" && adminUiState.tab === "wait")) {
+      renderAll();
     }
     return;
   }
@@ -1190,7 +1234,13 @@ engine.subscribe((type) => {
 // EVENT BINDINGS
 // ============================================================================
 $("mode-overview").onclick = () => setViewMode("overview");
+$("mode-agent").onclick = () => setViewMode("agent");
+$("mode-admin").onclick = () => setViewMode("admin");
 $("mode-tech").onclick = () => setViewMode("tech");
+$("ov-goto-agent").onclick = () => setViewMode("agent");
+$("ov-goto-admin-wait").onclick = () => setViewMode("admin", "wait");
+$("tech-goto-agent").onclick = () => setViewMode("agent");
+$("tech-goto-admin-wait").onclick = () => setViewMode("admin", "wait");
 
 // Overview Step Buttons & Simple Tool Controls
 document.querySelectorAll(".ov-step-btn").forEach((btn) => {

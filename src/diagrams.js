@@ -9,7 +9,7 @@
  * (data-action, data-eq, data-ov-jump, data-jump) with zero tiny text or horizontal overflow.
  */
 
-import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=10";
+import { EQUIPMENT_CATALOG, signLines } from "./agency-engine.js?v=11";
 
 function esc(s) {
   return String(s)
@@ -355,9 +355,11 @@ export function renderProcessingDiagram(container, engine, mode, handlers = {}) 
     `;
   }).join("");
 
-  const tvLine = called.length > 0
-    ? called.slice(0, 2).map((t) => `${t.shortName} (#${t.number}) — Come to counter`).join("  |  ")
-    : "Counter Open — Check In at Kiosk";
+  const tvLine = !engine.agencyOpen
+    ? "Agency Closed"
+    : called.length > 0
+      ? called.slice(0, 2).map((t) => `${engine.getScreenName(t)} (#${t.number}) — Come to counter`).join("  |  ")
+      : "Counter Open — Check In at Kiosk";
 
   container.innerHTML = `
     <svg class="flow-svg" viewBox="0 0 1120 220" role="img" aria-label="Counter staff processing, TV, wall dial, and printer diagram">

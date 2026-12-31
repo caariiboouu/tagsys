@@ -84,6 +84,31 @@ export function formatMobileDisplay(e164) {
   return `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}`;
 }
 
+/** Exact PLACEHOLDERS from ../tags-src/src/link/words.ts */
+export const WORD_PLACEHOLDERS = {
+  joined: ["agency", "number", "wait", "link"],
+  third: ["agency", "number"],
+  second: ["agency", "number"],
+  called: ["agency", "station", "number"],
+  missed: ["agency", "number"],
+  hereDone: ["agency", "number"],
+  hereNext: ["agency", "number"],
+  hereAlready: ["agency", "number"],
+  reminder: ["agency", "label", "month"],
+};
+
+export const WORD_TITLES = {
+  joined: "New ticket confirmation",
+  third: "3rd in line alert",
+  second: "2nd in line alert",
+  called: "Call customer to counter",
+  missed: "Skipped / missed customer",
+  hereDone: "Reply HERE — checked in",
+  hereNext: "Reply HERE — next in line",
+  hereAlready: "Reply HERE — already checked in",
+  reminder: "Yearly tag renewal reminder",
+};
+
 /** Exact fillWords from ../tags-src/src/link/words.ts */
 export function fillWords(template, values) {
   return template.replace(/\{(\w+)\}/g, (_whole, name) =>
@@ -335,6 +360,10 @@ export class AgencyEngine {
     this.nextTicketId = 1;
     this.nextEventId = 1;
     this.agencyOpen = true;
+    this.agencyName = AGENCY_CONFIG.name;
+    this.words = { ...DEFAULT_WORDS };
+    this.deliveryMode = "print"; // 'print' | 'pdf' (views/admin.eta)
+    this.espnowChannel = 1;
 
     // Virtual Box clock (supports the real CrowPanel 60x demo speed!)
     this.clockMs = Date.now();
@@ -351,6 +380,71 @@ export class AgencyEngine {
       flashUntilRealMs: 0,
       angleDeg: 30,
     };
+
+    this.waitChanges = [
+      { atText: "08:30 AM", text: "Posted 15 minutes", by: "Admin web (/admin/wait)" },
+    ];
+
+    this.hours = [
+      { key: "mon", name: "Monday", open: true, from: "08:30", to: "17:00" },
+      { key: "tue", name: "Tuesday", open: true, from: "08:30", to: "17:00" },
+      { key: "wed", name: "Wednesday", open: true, from: "08:30", to: "17:00" },
+      { key: "thu", name: "Thursday", open: true, from: "08:30", to: "17:00" },
+      { key: "fri", name: "Friday", open: true, from: "08:30", to: "17:00" },
+      { key: "sat", name: "Saturday", open: false, from: "09:00", to: "12:00" },
+      { key: "sun", name: "Sunday", open: false, from: "09:00", to: "12:00" },
+    ];
+
+    this.formCatalog = [
+      {
+        id: "701-6",
+        title: "Application for Oklahoma Certificate of Title",
+        revision: "Rev. 2024-07",
+        questions: 26,
+        flows: ["Title transfer from a private sale", "Application for a certificate of title"],
+        visible: true,
+      },
+      {
+        id: "722-1",
+        title: "Declaration of Vehicle Purchase Price",
+        revision: "Rev. 2023-11",
+        questions: 14,
+        flows: ["Title transfer from a private sale"],
+        visible: true,
+      },
+    ];
+
+    this.completedRecords = [
+      {
+        id: "rec_seed_1",
+        customerName: "Walk-in Visitor",
+        flowName: "Title transfer from a private sale (701-6 & 722-1)",
+        vehicles: 1,
+        createdAt: "09:14 AM",
+        status: "printed",
+        sha256: "8f31c9a2e40b7d1a",
+      },
+    ];
+
+    this.devices = [
+      { id: "dev_tv", name: "Lobby Display TV (/board)", role: "board", station: "—", lastSeen: "Live SSE", espnow: null, canPair: false, revoked: false, optional: false },
+      { id: "dev_kiosk", name: "Lobby Check-In Kiosk (/kiosk)", role: "kiosk", station: "—", lastSeen: "12s ago", espnow: null, canPair: false, revoked: false, optional: true },
+      { id: "dev_dial", name: "CrowPanel 1.28\" Wall Dial", role: "dial", station: "—", lastSeen: "4s ago", espnow: "7C:DF:A1:E4:21:08", canPair: true, revoked: false, optional: true },
+      { id: "dev_sign", name: "Front Window 64×32 LED Sign", role: "sign", station: "—", lastSeen: "18s ago", espnow: "7C:DF:A1:E4:21:19", canPair: true, revoked: false, optional: true },
+      { id: "dev_st1", name: "Desk 1 Touch Pad (Heather)", role: "station", station: "Desk 1", lastSeen: "2s ago", espnow: "7C:DF:A1:E4:22:01", canPair: true, revoked: false, optional: true },
+      { id: "dev_st2", name: "Desk 2 Touch Pad (Jordan)", role: "station", station: "Desk 2", lastSeen: "2s ago", espnow: "7C:DF:A1:E4:22:02", canPair: true, revoked: false, optional: true },
+      { id: "dev_st3", name: "Desk 3 Touch Pad (Maya)", role: "station", station: "Desk 3", lastSeen: "2s ago", espnow: "7C:DF:A1:E4:22:03", canPair: true, revoked: false, optional: true },
+    ];
+
+    this.alarms = [
+      {
+        id: "alm_1",
+        atText: "08:31 AM",
+        text: "Daily automated backup verified (18.4 MB encrypted to off-site storage).",
+        source: "box",
+        seenAt: "08:40 AM",
+      },
+    ];
 
     // 3 Clerk Stations (Waveshare 4" ESP32 over ESP-NOW — tracked per clerk internally; TV & SMS simply call to the counter)
     this.stations = [
@@ -700,6 +794,7 @@ export class AgencyEngine {
       this.dial.postedAtMs = this.clockMs;
       this.dial.pendingMinutes = null;
       this.flashDial(`Posted ${minutes} min`);
+      this.recordWaitChange(confirmed ? `Confirmed ${minutes} minutes` : `Posted ${minutes} minutes`, "Wall dial (ESP-NOW)");
 
       this.logEvent({
         category: "espnow",
@@ -718,6 +813,7 @@ export class AgencyEngine {
     if (this.dial.postedMinutes !== null) {
       this.dial.postedAtMs = this.clockMs;
       this.flashDial("Confirmed");
+      this.recordWaitChange(`Confirmed ${this.dial.postedMinutes} minutes`, "Wall dial (ESP-NOW)");
       this.logEvent({
         category: "espnow",
         source: "esp32_dial",
@@ -770,10 +866,11 @@ export class AgencyEngine {
     this.emit("state", {});
   }
 
-  clearPostedWait() {
+  clearPostedWait(by = "Wall dial / Admin") {
     this.dial.postedMinutes = null;
     this.dial.pendingMinutes = null;
     this.flashDial("Cleared");
+    this.recordWaitChange("Cleared posted wait (using line estimate)", by);
     const pub = this.getPublicWait();
     this.logEvent({
       category: "dial",
@@ -853,7 +950,10 @@ export class AgencyEngine {
       number,
       code,
       customerId,
+      firstName: cust.firstName,
+      lastName: cust.lastName,
       shortName: cust.shortName,
+      nameHidden: false,
       mobile: texts ? cust.mobile : null,
       serviceId: svc.id,
       serviceName: svc.name,
@@ -871,6 +971,7 @@ export class AgencyEngine {
       printedHash: null,
       thirdSent: false,
       secondSent: false,
+      calledAtText: null,
       createdAtText: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
@@ -949,6 +1050,15 @@ export class AgencyEngine {
     const cust = this.customers.get(t.customerId);
     t.forms = "printed";
     t.printedHash = Math.random().toString(16).slice(2, 14) + "a9c4";
+    this.completedRecords.unshift({
+      id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      customerName: `${t.firstName} ${t.lastName}`,
+      flowName: t.serviceName,
+      vehicles: t.vehicles,
+      createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      status: this.deliveryMode === "print" ? "printed" : "pdf ready",
+      sha256: t.printedHash,
+    });
 
     this.logEvent({
       category: "printer",
@@ -971,6 +1081,15 @@ export class AgencyEngine {
   printStandaloneForms(flowLabel = "Title transfer (701-6 & 722-1)", reminderOptIn = null) {
     this.standalonePrints++;
     const hash = Math.random().toString(16).slice(2, 14) + "f4e2";
+    this.completedRecords.unshift({
+      id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      customerName: "Form Table Walk-In",
+      flowName: flowLabel,
+      vehicles: 1,
+      createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      status: this.deliveryMode === "print" ? "printed" : "pdf ready",
+      sha256: hash,
+    });
     this.logEvent({
       category: "printer",
       source: "form_tablet_2",
@@ -1093,6 +1212,7 @@ export class AgencyEngine {
       target.state = "called";
       target.stationId = st.id;
       target.stationName = st.name;
+      target.calledAtText = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       st.activeTicketId = target.id;
 
       this.logEvent({
@@ -1245,7 +1365,7 @@ export class AgencyEngine {
       return { sent: false, reason: "stopped" };
     }
 
-    const body = meta.rawBody || fillWords(DEFAULT_WORDS[kind], { agency: AGENCY_CONFIG.name, ...values });
+    const body = meta.rawBody || fillWords(this.words[kind] || DEFAULT_WORDS[kind], { agency: this.agencyName, ...values });
     const segments = countSmsSegments(body);
     this.edgeStats.outboundCount++;
     this.edgeStats.totalSegments += segments;
@@ -1579,7 +1699,7 @@ export class AgencyEngine {
       return { sent: false, reason: "stopped" };
     }
 
-    const body = meta.rawBody || fillWords(DEFAULT_WORDS[kind], { agency: AGENCY_CONFIG.name, ...values });
+    const body = meta.rawBody || fillWords(this.words[kind] || DEFAULT_WORDS[kind], { agency: this.agencyName, ...values });
     const segments = countSmsSegments(body);
     this.edgeStats.outboundCount++;
     this.edgeStats.totalSegments += segments;
@@ -1772,6 +1892,313 @@ export class AgencyEngine {
       rule: "restic backup (Box SQLite + audit log) • Tailscale wg0 OK",
       signalColor: 0x14b8a6,
     });
+    this.emit("state", {});
+  }
+
+  // =========================================================================
+  // 5. WEB AGENT (/station) & FULL ADMIN PANEL (/admin/*) ACTIONS
+  //    100% browser-based alternative to ESP32 call pads and the wall dial!
+  // =========================================================================
+
+  getScreenName(ticket) {
+    if (!ticket) return "";
+    return ticket.nameHidden ? `Ticket #${ticket.number}` : ticket.shortName;
+  }
+
+  recordWaitChange(text, by) {
+    const atText = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    this.waitChanges.unshift({ atText, text, by });
+    if (this.waitChanges.length > 20) this.waitChanges.pop();
+  }
+
+  /** Web alternative to CrowPanel Wall Dial — POST /admin/wait/posted */
+  adminPostWait(minutes, by = "Admin web (/admin/wait)") {
+    const clamped = Math.max(WAIT_MIN, Math.min(WAIT_MAX, roundToFive(Number(minutes) || 0)));
+    const confirmed = this.dial.postedMinutes === clamped;
+    this.dial.postedMinutes = clamped;
+    this.dial.postedAtMs = this.clockMs;
+    this.dial.pendingMinutes = null;
+    this.flashDial(`Posted ${clamped}m`);
+    this.recordWaitChange(confirmed ? `Confirmed ${clamped} minutes` : `Posted ${clamped} minutes`, by);
+    this.logEvent({
+      category: "dial",
+      source: "mini_pc",
+      target: "window_sign",
+      title: `Web Wait Control → ${confirmed ? "Confirmed" : "Posted"} ${clamped} min`,
+      detail: `Updated Lobby TV, Front Window Sign & website directly from browser (no wall dial needed)`,
+      rule: `POST /admin/wait/posted { action: '${confirmed ? "confirm" : "post"}', minutes: ${clamped} }`,
+      signalColor: 0x22c55e,
+    });
+    this.broadcastWaitToDisplays();
+    this.emit("state", {});
+  }
+
+  adminConfirmWait(by = "Admin web (/admin/wait)") {
+    if (this.dial.postedMinutes === null) return;
+    this.adminPostWait(this.dial.postedMinutes, by);
+  }
+
+  adminSetAgencyOpen(open) {
+    this.agencyOpen = Boolean(open);
+    this.recordWaitChange(this.agencyOpen ? "Marked agency OPEN" : "Marked agency CLOSED", "Admin web (/admin/wait)");
+    this.logEvent({
+      category: "dial",
+      source: "mini_pc",
+      target: "window_sign",
+      title: `Agency Status → ${this.agencyOpen ? "OPEN" : "CLOSED"}`,
+      detail: this.agencyOpen
+        ? "Lobby TV, window sign, and website show live wait time"
+        : "Public pages & sign show CLOSED with no wait time",
+      rule: `Box state.open = ${this.agencyOpen}`,
+      signalColor: this.agencyOpen ? 0x22c55e : 0xf59e0b,
+    });
+    this.broadcastWaitToDisplays();
+    this.emit("state", {});
+  }
+
+  /** POST /station/:id/return — returns a missed customer to priority #1 front of line */
+  stationReturnMissed(stationId, ticketId) {
+    const t = this.tickets.find((x) => x.id === ticketId && x.state === "missed");
+    if (!t) return null;
+    t.state = "waiting";
+    t.priority = 1;
+    this.logEvent({
+      category: "link",
+      source: stationId,
+      target: "mini_pc",
+      title: `Agent Web UI: Returned #${t.number} (${this.getScreenName(t)}) to front of line`,
+      detail: "Missed customer checked back in by clerk (priority = 1)",
+      rule: `POST /station/${stationId}/return { ticket: '${t.id}' } → priority=1`,
+      signalColor: 0x22c55e,
+    });
+    this.broadcastWaitToDisplays();
+    this.emit("state", {});
+    return t;
+  }
+
+  /** Clerk checks in an online-booked customer who walked in without texting HERE */
+  stationCheckInBooked(ticketId) {
+    const t = this.tickets.find((x) => x.id === ticketId && x.state === "booked");
+    if (!t) return null;
+    t.state = "waiting";
+    this.logEvent({
+      category: "link",
+      source: "mini_pc",
+      target: "mini_pc",
+      title: `Agent Web UI: Checked in online ticket #${t.number} (${this.getScreenName(t)})`,
+      detail: "Moved from 'booked' → 'waiting' in the lobby queue",
+      rule: `POST /station/checkin { ticket: '${t.id}' } → state='waiting'`,
+      signalColor: 0x22c55e,
+    });
+    this.broadcastWaitToDisplays();
+    this.emit("state", {});
+    return t;
+  }
+
+  /** POST /admin/line/:id/name */
+  adminUpdateTicketName(ticketId, firstName, lastName) {
+    const t = this.tickets.find((x) => x.id === ticketId);
+    if (!t) return;
+    const f = String(firstName || "").trim().slice(0, 20);
+    const l = String(lastName || "").trim().slice(0, 20);
+    if (!f) return;
+    t.firstName = f;
+    t.lastName = l;
+    t.shortName = l ? `${f} ${l[0].toUpperCase()}.` : f;
+    this.logEvent({
+      category: "link",
+      source: "mini_pc",
+      target: "display_tv",
+      title: `Admin Corrected Name on #${t.number} → ${t.shortName}`,
+      detail: "Updated ticket display name on Lobby TV and station pages",
+      rule: `POST /admin/line/${t.id}/name`,
+      signalColor: 0x3b82f6,
+    });
+    this.emit("state", {});
+  }
+
+  /** POST /admin/line/:id/hide */
+  adminToggleTicketHideName(ticketId) {
+    const t = this.tickets.find((x) => x.id === ticketId);
+    if (!t) return;
+    t.nameHidden = !t.nameHidden;
+    this.logEvent({
+      category: "link",
+      source: "mini_pc",
+      target: "display_tv",
+      title: `Admin ${t.nameHidden ? "Hid" : "Shown"} Name on #${t.number} (TV shows "${this.getScreenName(t)}")`,
+      detail: "Privacy toggle for public Lobby TV display",
+      rule: `POST /admin/line/${t.id}/hide { hidden: ${t.nameHidden ? 1 : 0} }`,
+      signalColor: 0x6366f1,
+    });
+    this.emit("state", {});
+  }
+
+  /** POST /admin/line/:id/remove */
+  adminRemoveTicket(ticketId) {
+    const t = this.tickets.find((x) => x.id === ticketId);
+    if (!t) return;
+    if (t.stationId) {
+      const st = this.stations.find((s) => s.id === t.stationId);
+      if (st && st.activeTicketId === t.id) st.activeTicketId = null;
+    }
+    t.state = "left";
+    t.stationId = null;
+    t.stationName = null;
+    this.logEvent({
+      category: "link",
+      source: "mini_pc",
+      target: "mini_pc",
+      title: `Admin Removed #${t.number} (${t.shortName}) from line`,
+      detail: "Ticket marked left; Lobby TV & wait estimate updated",
+      rule: `POST /admin/line/${t.id}/remove → state='left'`,
+      signalColor: 0xf59e0b,
+    });
+    this.broadcastWaitToDisplays();
+    this.emit("state", {});
+  }
+
+  /** POST /admin/texts — validates placeholders and pushes updated words to Edge */
+  adminSaveTexts(newAgencyName, newWords) {
+    const problems = {};
+    const cleanName = String(newAgencyName || "").trim().slice(0, 80);
+    if (!cleanName) problems.agencyName = "Write the name of the agency.";
+
+    for (const [kind, allowed] of Object.entries(WORD_PLACEHOLDERS)) {
+      const val = String(newWords[kind] ?? "").trim();
+      if (!val) {
+        problems[kind] = "Write the message text.";
+        continue;
+      }
+      const allowedSet = new Set(allowed);
+      const bad = [...val.matchAll(/\{(\w+)\}/g)]
+        .map((m) => m[1])
+        .filter((name) => !allowedSet.has(name));
+      if (bad.length > 0) {
+        problems[kind] = `Unknown placeholder: {${bad[0]}}. Allowed: ${allowed.map((a) => `{${a}}`).join(" ")}`;
+      }
+    }
+    if (Object.keys(problems).length > 0) return { ok: false, problems };
+
+    this.agencyName = cleanName;
+    for (const kind of Object.keys(WORD_PLACEHOLDERS)) {
+      this.words[kind] = String(newWords[kind]).trim().slice(0, 320);
+    }
+    this.logEvent({
+      category: "link",
+      source: "mini_pc",
+      target: "edge_sms",
+      title: "Admin Saved SMS Wording & Agency Name → Pushed to Edge",
+      detail: `All future text messages use the updated templates (agency: "${this.agencyName}")`,
+      rule: "POST /admin/texts → Box→Edge state.words",
+      signalColor: 0x7c3aed,
+    });
+    this.emit("state", {});
+    return { ok: true };
+  }
+
+  /** POST /admin/hours */
+  adminSaveHours(updatedRows) {
+    this.hours = updatedRows.map((r) => ({ ...r }));
+    this.logEvent({
+      category: "link",
+      source: "mini_pc",
+      target: "edge_sms",
+      title: "Admin Saved Office Hours → Synced to Kiosk, TV & Website",
+      detail: this.hours.filter((h) => h.open).map((h) => `${h.name.slice(0, 3)} ${h.from}–${h.to}`).join(", "),
+      rule: "POST /admin/hours → audit log + Box→Edge state.hours",
+      signalColor: 0x3b82f6,
+    });
+    this.emit("state", {});
+  }
+
+  /** POST /admin/delivery */
+  adminSetDeliveryMode(mode) {
+    this.deliveryMode = mode === "pdf" ? "pdf" : "print";
+    this.logEvent({
+      category: "printer",
+      source: "mini_pc",
+      target: "counter_printer",
+      title: `Admin Delivery Mode → ${this.deliveryMode === "print" ? "Send forms directly to counter printer" : "Make a PDF file"}`,
+      detail: this.deliveryMode === "print"
+        ? "Zero PDF files kept on disk; counter printer outputs forms directly"
+        : "Customer receives a temporary PDF download link while printer is offline",
+      rule: `POST /admin/delivery { delivery: '${this.deliveryMode}' }`,
+      signalColor: 0x10b981,
+    });
+    this.emit("state", {});
+  }
+
+  /** POST /admin/forms/:id/visible */
+  adminToggleFormVisible(formId) {
+    const f = this.formCatalog.find((x) => x.id === formId);
+    if (!f) return;
+    f.visible = !f.visible;
+    this.logEvent({
+      category: "forms",
+      source: "mini_pc",
+      target: "mini_pc",
+      title: `Admin Form ${f.id} → ${f.visible ? "Visible" : "Hidden"}`,
+      detail: f.visible ? "Available to customers on form tablets" : "Removed from customer form flows until re-enabled",
+      rule: `POST /admin/forms/${f.id}/visible { visible: ${f.visible ? 1 : 0} }`,
+      signalColor: 0x10b981,
+    });
+    this.emit("state", {});
+  }
+
+  /** Admin "Make again" reprint verification */
+  adminReprintRecord(recordId) {
+    const rec = this.completedRecords.find((r) => r.id === recordId);
+    if (!rec) return;
+    this.logEvent({
+      category: "printer",
+      source: "mini_pc",
+      target: "counter_printer",
+      title: `Admin Reprinted ${rec.flowName} (${rec.customerName})`,
+      detail: `Re-filled from saved answers • SHA-256 ${rec.sha256}… matched original signed bytes ✓`,
+      rule: `POST /admin/records/${rec.id}/again → sha256 verified`,
+      signalColor: 0x10b981,
+    });
+    this.emit("state", {});
+  }
+
+  /** POST /admin/devices/:id/revoke & /espnow */
+  adminToggleDeviceRevoke(deviceId) {
+    const dev = this.devices.find((d) => d.id === deviceId);
+    if (!dev) return;
+    dev.revoked = !dev.revoked;
+    if (dev.revoked) dev.espnow = null;
+    this.logEvent({
+      category: "espnow",
+      source: "mini_pc",
+      target: "mini_pc",
+      title: `Admin ${dev.revoked ? "Revoked" : "Restored"} Device: ${dev.name}`,
+      detail: dev.revoked ? "Token & ESP-NOW pairing removed immediately" : "Device token re-activated for demonstration",
+      rule: `POST /admin/devices/${dev.id}/${dev.revoked ? "revoke" : "restore"}`,
+      signalColor: dev.revoked ? 0xef4444 : 0x22c55e,
+    });
+    this.emit("state", {});
+  }
+
+  adminSetEspnowChannel(channel) {
+    const ch = Math.max(1, Math.min(13, Number(channel) || 1));
+    this.espnowChannel = ch;
+    this.logEvent({
+      category: "espnow",
+      source: "mini_pc",
+      target: "mini_pc",
+      title: `Admin Set ESP-NOW Channel → ${ch}`,
+      detail: "Gateway updated; paired ESP32 devices need 'set channel' to reconnect",
+      rule: `POST /admin/espnow/channel { channel: ${ch} }`,
+      signalColor: 0x7c3aed,
+    });
+    this.emit("state", {});
+  }
+
+  adminMarkAlarmSeen(alarmId) {
+    const a = this.alarms.find((x) => x.id === alarmId);
+    if (!a || a.seenAt) return;
+    a.seenAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     this.emit("state", {});
   }
 }
